@@ -280,7 +280,7 @@
  *  ```
  */
 #define PY_MODULE_ENTRYPOINT_NAME( i_module, i_name ) \
-	PyMODINIT_FUNC LASS_CONCATENATE(PyInit_, i_name)() { return i_module.inject(); }
+	PyMODINIT_FUNC LASS_CONCATENATE(PyInit_, i_name)() { return i_module.freezeDefinition(); }
 
 /** @brief Create a Python module initialization function using the module identifier as the name.
  *  @ingroup PyModuleEntrypoint

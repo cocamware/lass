@@ -118,7 +118,7 @@ class EnumDefinitionBase;
  *
  *  @ingroup ModuleDefinition
  */
-class LASS_PYTHON_DLL ModuleDefinition: util::NonCopyable
+class LASS_PYTHON_DLL ModuleDefinition: private util::NonCopyable, PyModuleDef
 {
 public:
 	/** Callback type for pre-injection hooks (called before module creation). */
@@ -126,6 +126,9 @@ public:
 	
 	/** Callback type for post-injection hooks (called after module creation with module object). */
 	typedef util::Callback1<PyObject*> TPostInject;
+
+	/** Identifier type for indexing into the internal Python slot table. */
+	typedef int TSlotID;
 
 	/** Construct module definition with name and optional documentation.
 	 *  @param name Python module name (will be copied and stored internally)
@@ -235,11 +238,32 @@ public:
 	bool injectClass(impl::ClassDefinition& classDef);
 	
 	/** Create and inject the Python module with all accumulated definitions.
-	 *  This method should typically not be called directly. Use module registration
-	 *  macros which call this at the appropriate time during Python initialization.
-	 *  @return The created Python module object
+	 *
+	 *  This method should typically not be called directly. For top-level modules,
+	 *  use the PY_MODULE_ENTRYPOINT_NAME() macro to define the module's `PyInit_<name>`
+	 *  entrypoint function which will indirectly call this method.
+	 * 
+	 *  One use case for calling this method directly is when you need to initialize
+	 *  a module manually from C++ code, for example when adding this module as a
+	 *  submodule of another module:
+	 *  ```
+	 *  PyModule_Add(parentModule, "submodule", submoduleDef.inject());
+	 *  ```
+	 * 
+	 *  After calling this method, the module definition should no longer be modified.
+	 *
+	 *  @return new reference to the created Python module object
 	 */
 	PyObject* inject();
+
+	/** Freeze the module definition and return its PyModuleDef object.
+	 *  
+	 *  After calling this method, the module definition should no longer be modified.
+	 *  
+	 *  @return borrowed reference to the internal PyModuleDef structure
+	 */
+	PyObject* freezeDefinition();
+
 private:
 	typedef std::unique_ptr<char[]> TScopedCString;
 	typedef std::vector<impl::ClassDefinition*> TClassDefs;
@@ -263,10 +287,18 @@ private:
 	typedef std::vector<NamedObject*> TObjects;
 	typedef std::vector<LongObject*> TLongObjects;
 	typedef std::vector<StringObject*> TStringObjects;
+	typedef std::vector<PyModuleDef_Slot> TSlots;
+
+	/** Set raw pointer for a given slot id. */
+	void setSlot(TSlotID slotId, void* value);
 
 	/** Implementation of module injection process. */
-	PyObject* doInject();
+	int execute(PyObject* module);
 
+	static PyObject* create(PyObject* spec, PyModuleDef* def);
+	static int exec( PyObject* module );
+
+	TSlots slots_;
 	TClassDefs classes_;
 	TEnumDefs enums_;
 	TMethods methods_;
@@ -278,8 +310,7 @@ private:
 	TPreInject preInject_;
 	TPostInject postInject_;
 	PyObject* module_;
-	PyModuleDef def_;
-	bool isInjected_;
+	bool isInitialized_;
 };
 
 }
