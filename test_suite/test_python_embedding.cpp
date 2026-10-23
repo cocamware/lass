@@ -96,7 +96,7 @@ void testPythonEmbedding()
 
 	initPythonEmbedding();
 
-	python::LockGIL lock;
+	python::EnsureThreadState ts;
 	PushMainModule pushMainModule(testFile);
 
 	python::TPyObjPtr pyTestFile(PY_ENFORCE_POINTER(python::pyBuildSimpleObject(testFile)));
@@ -109,7 +109,7 @@ void testPythonCasts()
 	using TDerivedBarPtr = python::PyObjectPtr<DerivedBar>::Type;
 
 	initPythonEmbedding();
-	python::UnblockThreads unlock;  // we want to test that everything works outside the GIL.
+	python::DetachThreadState detach;  // we want to test that everything works outside the GIL.
 
 #if LASS_COMPILER_TYPE == LASS_COMPILER_TYPE_MSVC
 #	pragma warning(push)

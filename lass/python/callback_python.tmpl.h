@@ -80,7 +80,7 @@ namespace impl
 	protected:
 		void call(const TPyObjPtr& args) const
 		{
-			LockGIL lock;
+			EnsureThreadState ts;
 			LASS_ASSERT(callable_);
 			const TPyObjPtr result(PyObject_CallObject(callable_.get(), args.get()));
 			if (!result)
@@ -117,7 +117,7 @@ namespace impl
 		R call(const TPyObjPtr& args) const
 		{
 			static_assert(!std::is_reference_v<R> && !std::is_pointer_v<R>, "Python callbacks must return by value, not by reference or pointer");
-			LockGIL lock;
+			EnsureThreadState ts;
 			LASS_ASSERT(callable_);
 			const TPyObjPtr result(PyObject_CallObject(callable_.get(), args.get()));
 			if (!result)
@@ -260,7 +260,7 @@ namespace impl
 		Functor0Python(const python::TPyObjPtr& callable): FunctorPythonBase(callable) {}
 		void operator()() const
 		{
-			LockGIL lock;
+			EnsureThreadState ts;
 			this->call(python::TPyObjPtr());
 		}
 	};
@@ -347,7 +347,7 @@ namespace impl
 		Functor$xPython(const TPyObjPtr& callable): FunctorPythonBase(callable) {}
 		void operator()($(typename util::CallTraits<P$x>::TParam p$x)$) const
 		{
-			LockGIL lock;
+			EnsureThreadState ts;
 			this->call(makeTuple($(p$x)$));
 		}
 	};
@@ -441,7 +441,7 @@ namespace impl
 		FunctorPythonR0(const TPyObjPtr& callable): FunctorPythonRBase<R>(callable) {}
 		R operator()() const
 		{
-			LockGIL lock;
+			EnsureThreadState ts;
 			return this->call(TPyObjPtr());
 		}
 	};
@@ -529,7 +529,7 @@ namespace impl
 		FunctorPythonR$x(const TPyObjPtr& callable): FunctorPythonRBase<R>(callable) {}
 		R operator()($(typename util::CallTraits<P$x>::TParam p$x)$) const
 		{
-			LockGIL lock;
+			EnsureThreadState ts;
 			return this->call(makeTuple($(p$x)$));
 		}
 	};

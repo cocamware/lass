@@ -81,7 +81,7 @@ namespace impl
 
 	void Map::init(TPimpl&& pimpl)
 	{
-		LockGIL lock;
+		EnsureThreadState ts;
 		impl::initLassModule();
 		impl::fixObjectType(this);
 		pimpl_ = std::move(pimpl);
@@ -89,31 +89,31 @@ namespace impl
 
 	std::string Map::repr() const
 	{
-		LockGIL lock;
+		EnsureThreadState ts;
 		return pimpl_->repr();
 	}
 	
 	const TPyObjPtr Map::keys() const
 	{
-		LockGIL lock;
+		EnsureThreadState ts;
 		return TPyObjPtr(pimpl_->keys());
 	}
 
 	const TPyObjPtr Map::values() const
 	{
-		LockGIL lock;
+		EnsureThreadState ts;
 		return TPyObjPtr(pimpl_->values());
 	}
 
 	const TPyObjPtr Map::items() const
 	{
-		LockGIL lock;
+		EnsureThreadState ts;
 		return TPyObjPtr(pimpl_->items());
 	}
 
 	const TPyObjPtr Map::get(const TPyObjPtr& key, const TPyObjPtr& defaultValue) const
 	{
-		LockGIL lock;
+		EnsureThreadState ts;
 		TPyObjPtr result(pimpl_->subscript(key.get()));
 		if (!result && PyErr_ExceptionMatches(PyExc_KeyError))
 		{
@@ -125,26 +125,26 @@ namespace impl
 
 	const TPyObjPtr Map::getOrNone(const TPyObjPtr& key) const
 	{
-		LockGIL lock;
+		EnsureThreadState ts;
 		return get(key, fromNakedToSharedPtrCast<PyObject>(Py_None));
 	}
 
 	const TMapPtr Map::copy() const
 	{
-		LockGIL lock;
+		EnsureThreadState ts;
 		TPimpl pimpl = pimpl_->copy();
 		return TMapPtr(new Map(std::move(pimpl)));
 	}
 
 	const TPyObjPtr Map::asDict() const
 	{
-		LockGIL lock;
+		EnsureThreadState ts;
 		return pimpl_->asNative();
 	}
 
 	void Map::clear()
 	{
-		LockGIL lock;
+		EnsureThreadState ts;
 		if (!pimpl_->clear())
 		{
 			impl::fetchAndThrowPythonException(LASS_PRETTY_FUNCTION);

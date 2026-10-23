@@ -90,23 +90,23 @@ void testPythonThreadStateMainThread()
 	using namespace lass::python;
 
 	initPythonEmbedding();
-	LockGIL lock;
+	EnsureThreadState ts;
 	num::Tuint64 tsID = currentThreadStateID();
 	LASS_TEST_CHECK(tsID != 0u);
 
 	// nested
 	{
-		LockGIL lock2;
+		EnsureThreadState ts2;
 		LASS_TEST_CHECK_EQUAL(currentThreadStateID(), tsID);
 	}
 	LASS_TEST_CHECK_EQUAL(currentThreadStateID(), tsID);
 
 	// detach, re-attach
 	{
-		UnblockThreads unlock;
+		DetachThreadState detach;
 		LASS_TEST_CHECK_EQUAL(currentThreadStateID(), 0u);
 		{
-			LockGIL lock3;
+			EnsureThreadState ts3;
 			LASS_TEST_CHECK_EQUAL(currentThreadStateID(), tsID);
 		}
 	}
@@ -120,7 +120,7 @@ void testPythonThreadStateMainThread()
 		PyThreadState* saved = PyEval_SaveThread(); // as Py_BEGIN_ALLOW_THREADS in another extension
 		LASS_TEST_CHECK_EQUAL(currentThreadStateID(), 0u);
 		{
-			LockGIL lock4;
+			EnsureThreadState ts4;
 			LASS_TEST_CHECK_EQUAL(currentThreadStateID(), tsID);
 		}
 
@@ -139,7 +139,7 @@ void testPythonThreadStateWorkerThread()
 	using namespace lass::python;
 
 	initPythonEmbedding();
-	LockGIL lock;
+	EnsureThreadState ts;
 	num::Tuint64 tsID = currentThreadStateID();
 	LASS_TEST_CHECK(tsID != 0u);
 
@@ -160,28 +160,28 @@ void testPythonThreadStateWorkerThread()
 		{
 			tsID0 = currentThreadStateID(); // no thread-state
 			{
-				LockGIL lock1;
+				EnsureThreadState ts1;
 				tsID1a = currentThreadStateID();
 				{
-					LockGIL lock2;
+					EnsureThreadState ts2;
 					tsID2 = currentThreadStateID();
 				}
 				tsID1b = currentThreadStateID();
 				{
-					UnblockThreads unlock2;
+					DetachThreadState detach2;
 					tsID3a = currentThreadStateID();
-					LockGIL lock3;
+					EnsureThreadState ts3;
 					tsID3b = currentThreadStateID();
 				}
 				tsID1c = currentThreadStateID();
 			}
 			tsID0b = currentThreadStateID(); // no thread-state
-			LockGIL lock4;
-			tsID4 = currentThreadStateID(); // new thread-state != lock1
+			EnsureThreadState ts4;
+			tsID4 = currentThreadStateID(); // new thread-state != ts1
 			beenHere = true;
 		});
 
-		UnblockThreads unlock; // with the GIL, the worker would block forever otherwise
+		DetachThreadState detach; // with the GIL, the worker would block forever otherwise
 		worker.join();
 	}
 

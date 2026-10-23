@@ -23,7 +23,7 @@
  *	The Original Developer is the Initial Developer.
  *	
  *	All portions of the code written by the Initial Developer are:
- *	Copyright (C) 2004-2025 the Initial Developer.
+ *	Copyright (C) 2004-2026 the Initial Developer.
  *	All Rights Reserved.
  *	
  *	Contributor(s):
@@ -197,7 +197,7 @@ namespace impl
  		template <typename T, typename C>
 		static void raise(const T&, const C&, const std::string& message, const char* locus)
 		{
-			LockGIL lock;
+			EnsureThreadState ts;
 			if (PyErr_Occurred())
 			{
 				fetchAndThrowPythonException(locus);

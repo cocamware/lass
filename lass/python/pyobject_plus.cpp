@@ -62,7 +62,7 @@ namespace
 		// That's OK because before Python 3.12, `object` was a static type and PyObject_Init only 
 		// INCREFs on heap types; and starting from 3.12 `object` is an immortal type.
 		//
-		lass::python::LockGIL lock;
+		lass::python::EnsureThreadState ts;
 		PyObject_Init(self, type ? type : &PyBaseObject_Type);
 		if (!type)
 		{
@@ -137,7 +137,7 @@ namespace impl
 */
 bool checkSequenceSize(PyObject* obj, Py_ssize_t expectedSize)
 {
-	LockGIL lock;
+	EnsureThreadState ts;
 	if (!PySequence_Check(obj))
 	{
 		PyErr_SetString(PyExc_TypeError, "not a python sequence (tuple, list, ...)");
@@ -160,7 +160,7 @@ bool checkSequenceSize(PyObject* obj, Py_ssize_t expectedSize)
  */
 TPyObjPtr checkedFastSequence(PyObject* obj)
 {
-	LockGIL lock;
+	EnsureThreadState ts;
 	return TPyObjPtr(PySequence_Fast(obj, "expected a sequence (tuple, list, ...)"));
 }
 
@@ -170,7 +170,7 @@ TPyObjPtr checkedFastSequence(PyObject* obj)
  */
 TPyObjPtr checkedFastSequence(PyObject* obj, Py_ssize_t expectedSize)
 {
-	LockGIL lock;
+	EnsureThreadState ts;
 	TPyObjPtr result = checkedFastSequence(obj);
 	if (result)
 	{
@@ -192,7 +192,7 @@ TPyObjPtr checkedFastSequence(PyObject* obj, Py_ssize_t expectedSize)
  */
 TPyObjPtr checkedFastSequence(PyObject* obj, Py_ssize_t minimumSize, Py_ssize_t maximumSize)
 {
-	LockGIL lock;
+	EnsureThreadState ts;
 	TPyObjPtr result = checkedFastSequence(obj);
 	if (result)
 	{
@@ -251,7 +251,7 @@ PyObject* establishMagicalBackLinks(PyObject* result, PyObject* self)
 	}
 	if (PyIteratorRange::_lassPyClassDef.isFrozen_ && result->ob_type == PyIteratorRange::_lassPyClassDef.type())
 	{
-		LockGIL lock;
+		EnsureThreadState ts;
 		PyIteratorRange* iter = static_cast<PyIteratorRange*>(result);
 		if (!iter->owner())
 		{

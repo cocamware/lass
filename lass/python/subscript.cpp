@@ -77,7 +77,7 @@ bool adjustIndexEx(Py_ssize_t *index, Py_ssize_t sequenceLength)
 	}
 	if (i < 0 || i >= sequenceLength)
 	{
-		LockGIL lock;
+		EnsureThreadState ts;
 		PyErr_SetString(PyExc_IndexError, "index out of range");
 		return false;
 	}

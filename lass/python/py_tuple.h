@@ -143,7 +143,7 @@ namespace impl
  */
 inline const TPyObjPtr makeTuple()
 {
-	LockGIL lock;
+	EnsureThreadState ts;
 	return TPyObjPtr(PyTuple_New(0));
 }
 
@@ -152,7 +152,7 @@ inline const TPyObjPtr makeTuple()
 template <typename... P>
 const TPyObjPtr makeTuple(const P&... p)
 {
-	LockGIL lock;
+	EnsureThreadState ts;
 	TPyObjPtr tuple(PyTuple_New(sizeof...(P)));
 	return tuple && impl::tupleSetItems(tuple.get(), 0, p...)
 		? tuple
@@ -174,7 +174,7 @@ inline int decodeTuple(PyObject* obj)
 template <typename... P>
 int decodeTuple(PyObject* obj, P&... p)
 {
-	LockGIL lock;
+	EnsureThreadState ts;
 	impl::FastSequence tuple(obj, sizeof...(P));
 	if (!tuple)
 	{
@@ -209,7 +209,7 @@ inline int decodeTuple(const TPyObjPtr& obj, P&... p)
 template <typename... P>
 int decodeTupleMinimum(PyObject* obj, Py_ssize_t minumumLength, P&... p)
 {
-	LockGIL lock;
+	EnsureThreadState ts;
 	impl::FastSequence tuple(obj, minumumLength, sizeof...(P));
 	if (!tuple)
 	{

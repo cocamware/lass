@@ -103,7 +103,7 @@ struct Caller
 	{
 		try
 		{
-			UnblockThreads unlock;
+			DetachThreadState detach;
 			return pyBuildSimpleObject( function() );
 		}
 		LASS_PYTHON_CATCH_AND_RETURN
@@ -114,7 +114,7 @@ struct Caller
 	{
 		try
 		{
-			UnblockThreads unlock;
+			DetachThreadState detach;
 			return pyBuildSimpleObject(function(std::forward<P>(p)...));
 		}
 		LASS_PYTHON_CATCH_AND_RETURN
@@ -127,7 +127,7 @@ struct Caller
 	{
 		try
 		{
-			UnblockThreads unlock;
+			DetachThreadState detach;
 			return pyBuildSimpleObject( (object.*method)() );
 		}
 		LASS_PYTHON_CATCH_AND_RETURN
@@ -138,7 +138,7 @@ struct Caller
 	{
 		try
 		{
-			UnblockThreads unlock;
+			DetachThreadState detach;
 			return pyBuildSimpleObject((object.*method)(std::forward<P>(p)...));
 		}
 		LASS_PYTHON_CATCH_AND_RETURN
@@ -157,7 +157,7 @@ struct Caller<void>
 	{
 		try
 		{
-			UnblockThreads unlock;
+			DetachThreadState detach;
 			function();
 		}
 		LASS_PYTHON_CATCH_AND_RETURN
@@ -169,7 +169,7 @@ struct Caller<void>
 	{
 		try
 		{
-			UnblockThreads unlock;
+			DetachThreadState detach;
 			function(std::forward<P>(p)...);
 		}
 		LASS_PYTHON_CATCH_AND_RETURN
@@ -183,7 +183,7 @@ struct Caller<void>
 	{
 		try
 		{
-			UnblockThreads unlock;
+			DetachThreadState detach;
 			(object.*method)();
 		}
 		LASS_PYTHON_CATCH_AND_RETURN
@@ -195,7 +195,7 @@ struct Caller<void>
 	{
 		try
 		{
-			UnblockThreads unlock;
+			DetachThreadState detach;
 			(object.*method)(std::forward<P>(p)...);
 		}
 		LASS_PYTHON_CATCH_AND_RETURN
@@ -626,7 +626,7 @@ PyObject* construct( PyTypeObject* subType, PyObject* args )
 	{
 		TCppClassPtr cppObject;
 		{
-			UnblockThreads unlock;
+			DetachThreadState detach;
 			cppObject = TCppClassPtr(new TCppClass( $(TArg$x::arg(p$x))$ ));
 		}
 		TPyClassPtr result = ShadowTraits::buildObject(std::move(cppObject));

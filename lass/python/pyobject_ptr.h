@@ -63,7 +63,7 @@ namespace impl
 	{
 		if (object && object->ob_type != LASS_ENFORCE_POINTER(type))
 		{
-			LockGIL lock;
+			EnsureThreadState ts;
 			Py_XINCREF(_PyObject_CAST(type));
 			std::swap(object->ob_type, type);
 			Py_XDECREF(_PyObject_CAST(type));
@@ -168,7 +168,7 @@ protected:
 	{
 		if (Py_IsInitialized())
 		{
-			LockGIL lock;
+			EnsureThreadState ts;
 			Py_INCREF(pointee);
 		}
 		else
@@ -193,7 +193,7 @@ protected:
 		LASS_ASSERT(pointee);
 		if (Py_IsInitialized())
 		{
-			LockGIL lock;
+			EnsureThreadState ts;
 			return Py_REFCNT(pointee);
 		}
 		return Py_REFCNT(pointee);
@@ -234,7 +234,7 @@ template<class T>
 lass::util::SharedPtr<T, PyObjectStorage, PyObjectCounter>
 fromNakedToSharedPtrCast(PyObject* object)
 {
-	LockGIL lock;
+	EnsureThreadState ts;
 	Py_XINCREF(object);
 	return util::SharedPtr<T,PyObjectStorage,PyObjectCounter>(static_cast<T*>(object));
 }
@@ -255,7 +255,7 @@ template<class T>
 PyObject*
 fromSharedPtrToNakedCast(const util::SharedPtr<T,PyObjectStorage,PyObjectCounter>& object)
 {
-	LockGIL lock;
+	EnsureThreadState ts;
 	PyObject* const obj = object.get();
 	Py_XINCREF(obj);
 	return obj;
@@ -296,7 +296,7 @@ Out	staticPyCast(In&& in)
 	if constexpr (std::is_lvalue_reference_v<In> || std::is_const_v<In>)
 	{
 		// `in` is an lvalue or const rvalue: can't steal, take new reference
-		LockGIL lock;
+		EnsureThreadState ts;
 		Py_XINCREF(ptr);
 		return Out(ptr);
 	}
@@ -325,7 +325,7 @@ Out	dynamicPyCast(In&& in)
 	if constexpr (std::is_lvalue_reference_v<In> || std::is_const_v<In>)
 	{
 		// `in` is an lvalue or const rvalue: can't steal, take new reference
-		LockGIL lock;
+		EnsureThreadState ts;
 		Py_XINCREF(ptr);
 		return Out(ptr);
 	}

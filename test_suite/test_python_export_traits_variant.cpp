@@ -23,7 +23,7 @@
  *	The Original Developer is the Initial Developer.
  *
  *	All portions of the code written by the Initial Developer are:
- *	Copyright (C) 2022 the Initial Developer.
+ *	Copyright (C) 2022-2026 the Initial Developer.
  *	All Rights Reserved.
  *
  *	Contributor(s):
@@ -57,7 +57,7 @@ void testPythonExportTraitsVariant()
 	using namespace lass::python;
 
 	initPythonEmbedding();
-	LockGIL lock;
+	EnsureThreadState ts;
 
 	using string_list = std::vector<std::string>;
 	using string_list_list = std::vector<string_list>;

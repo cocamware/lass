@@ -314,7 +314,7 @@
  *  @par Example
  *  ```cpp
  *  LASS_ASSERT(Py_IsInitialized());
- *  LockGIL lock;
+ *  EnsureThreadState ts;
  *  TPyObjPtr mod(PY_INJECT_MODULE(mymodule));
  *  if (mod)
  *  {

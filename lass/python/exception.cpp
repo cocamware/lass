@@ -130,7 +130,7 @@ namespace impl
 
 void addMessageHeader(const char* header)
 {
-	LockGIL lock;
+	EnsureThreadState ts;
 	if (!PyErr_Occurred() || !PyErr_ExceptionMatches(PyExc_TypeError))
 	{
 		return;
@@ -158,7 +158,7 @@ void addMessageHeader(const char* header)
 
 void fetchAndThrowPythonException(std::string loc)
 {
-	LockGIL lock;
+	EnsureThreadState ts;
 	if (!PyErr_Occurred())
 	{
 		LASS_THROW("internal error: fetchAndThrowPythonException called while Python exception is not set");
@@ -178,7 +178,7 @@ void fetchAndThrowPythonException(std::string loc)
 
 void handleException(std::exception_ptr ptr)
 {
-	LockGIL lock;
+	EnsureThreadState ts;
 	try
 	{
 		std::rethrow_exception(ptr);
@@ -277,7 +277,7 @@ PythonException::PythonException(PyObject* type, const std::string& msg):
 
 const std::string PythonException::extractMessage(PyObject* type, PyObject* value)
 {
-	LockGIL lock;
+	EnsureThreadState ts;
 	std::string message;
 	const TPyObjPtr typeStr(PyObject_Str(type));
 	if (!typeStr || pyGetSimpleObject(typeStr.get(), message) != 0)
@@ -314,7 +314,7 @@ PyObject* chainErrFormat(PyObject* exception, const char* format, ...)
 
 PyObject* chainErrFormatV(PyObject* exception, const char* format, va_list vargs)
 {
-	LockGIL lock;
+	EnsureThreadState ts;
 	if (!PyErr_Occurred())
 	{
 		return PyErr_FormatV(exception, format, vargs);

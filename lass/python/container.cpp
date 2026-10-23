@@ -61,7 +61,7 @@ ContainerImplBase::ContainerImplBase(bool readOnly):
 const std::string ContainerImplBase::repr() const
 {
 	// convert container to python equivalent and ask repr of that.
-	LockGIL lock;
+	EnsureThreadState ts;
 	const TPyObjPtr obj = this->asNative();
 	const TPyObjPtr rep(PyObject_Repr(obj.get()));
 	std::string result;
@@ -83,7 +83,7 @@ bool ContainerImplBase::checkWritable() const
 {
 	if (readOnly_)
 	{
-		LockGIL lock;
+		EnsureThreadState ts;
 		PyErr_SetString(PyExc_TypeError, "Container is read-only");
 		return false;
 	}

@@ -23,7 +23,7 @@
  *	The Original Developer is the Initial Developer.
  *
  *	All portions of the code written by the Initial Developer are:
- *	Copyright (C) 2022 the Initial Developer.
+ *	Copyright (C) 2022-2026 the Initial Developer.
  *	All Rights Reserved.
  *
  *	Contributor(s):
@@ -56,7 +56,7 @@ void testPythonExportTraitsOptional()
 
 	initPythonEmbedding();
 
-	LockGIL lock;
+	EnsureThreadState ts;
 
 	{
 		// build empty optional

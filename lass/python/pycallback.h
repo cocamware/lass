@@ -111,7 +111,7 @@ namespace impl
 		void add(const python::TPyObjPtr& args) override
 		{
 			// the "thing" we add must be convertible to a callback
-			LockGIL lock;
+			EnsureThreadState ts;
 			Callback tempCallback;
 			if (decodeTuple(args, tempCallback) != 0)
 			{
@@ -209,7 +209,7 @@ namespace impl
 	template <typename C>
 	void MultiCallbackImpl<C>::call(const python::TPyObjPtr& args, PyObject* self)
 	{
-		LockGIL lock; // as we're going to release it again ...
+		EnsureThreadState ts; // as we're going to release it again ...
 		impl::CallMethod< CallIntermediateShadowTraits<C> >::call(args.get(), self, &C::call ); 
 	}
 }

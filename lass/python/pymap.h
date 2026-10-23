@@ -94,7 +94,7 @@ namespace impl
 		}
 		PyObject* subscript(PyObject* key) const override
 		{
-			LockGIL lock;
+			EnsureThreadState ts;
 			typename TKeyArgTraits::TStorage k;
 			if (pyGetSimpleObject(key, k) != 0)
 			{
@@ -111,7 +111,7 @@ namespace impl
 		}
 		int assSubscript(PyObject* key, PyObject* value) override
 		{
-			LockGIL lock;
+			EnsureThreadState ts;
 			if (!this->checkWritable())
 			{
 				return -1;

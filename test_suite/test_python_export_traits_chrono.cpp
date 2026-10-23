@@ -100,7 +100,7 @@ PyObject* timezoneUTC()
 
 TPyObjPtr astimezoneUTC(const TPyObjPtr& obj)
 {
-	python::LockGIL lock;
+	python::EnsureThreadState ts;
 
 	if (!PyDateTimeAPI)
 	{
@@ -138,7 +138,7 @@ void testPythonExportTraitsChronoDuration()
 	using microfortnights = std::chrono::duration<double, std::ratio<14 * 86400, 1'000'000>>;
 
 	initPythonEmbedding();
-	LockGIL lock;
+	EnsureThreadState ts;
 
 	if (!PyDateTimeAPI)
 	{
@@ -212,7 +212,7 @@ void testPythonExportTraitsChronoSystemClock()
 	using microseconds = std::chrono::microseconds;
 
 	initPythonEmbedding();
-	LockGIL lock;
+	EnsureThreadState ts;
 
 	if (!PyDateTimeAPI)
 	{

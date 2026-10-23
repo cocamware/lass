@@ -23,7 +23,7 @@
  *	The Original Developer is the Initial Developer.
  *
  *	All portions of the code written by the Initial Developer are:
- *	Copyright (C) 2023-2025 the Initial Developer.
+ *	Copyright (C) 2023-2026 the Initial Developer.
  *	All Rights Reserved.
  *
  *	Contributor(s):
@@ -68,7 +68,7 @@ int initLassModule()
 	{
 		return 0;
 	}
-	LockGIL lock;
+	EnsureThreadState ts;
 	TPyObjPtr mod(lassMod.inject());
 	if (!mod)
 	{

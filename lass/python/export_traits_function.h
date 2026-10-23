@@ -23,7 +23,7 @@
  *	The Original Developer is the Initial Developer.
  *
  *	All portions of the code written by the Initial Developer are:
- *	Copyright (C) 2023-2025 the Initial Developer.
+ *	Copyright (C) 2023-2026 the Initial Developer.
  *	All Rights Reserved.
  *
  *	Contributor(s):
@@ -120,7 +120,7 @@ public:
 
 	R operator()(typename util::CallTraits<Args>::TParam... args) const
 	{
-		LockGIL lock;
+		EnsureThreadState ts;
 		LASS_ASSERT(callable_);
 		const TPyObjPtr oArgs = makeTuple(args...);
 		const TPyObjPtr result(PyObject_CallObject(callable_.get(), oArgs.get()));

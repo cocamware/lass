@@ -1312,7 +1312,7 @@ namespace test
 PushMainModule::PushMainModule(const std::string& moduleFile)
 {
 	using namespace lass::python;
-	LockGIL lock;
+	EnsureThreadState ts;
 
 	PyObject* sysModules = LASS_ENFORCE_POINTER(PySys_GetObject("modules")); // borrowed, doesn't set error
 
@@ -1344,7 +1344,7 @@ PushMainModule::PushMainModule(const std::string& moduleFile)
 PushMainModule::~PushMainModule()
 {
 	using namespace lass::python;
-	LockGIL lock;
+	EnsureThreadState ts;
 
 	PyObject* sysModules = PySys_GetObject("modules");
 	LASS_ASSERT(sysModules);

@@ -23,7 +23,7 @@
  *	The Original Developer is the Initial Developer.
  *	
  *	All portions of the code written by the Initial Developer are:
- *	Copyright (C) 2004-2011 the Initial Developer.
+ *	Copyright (C) 2004-2026 the Initial Developer.
  *	All Rights Reserved.
  *	
  *	Contributor(s):
@@ -99,7 +99,7 @@ int SysStreamBuf::sync()
 	bool ok = false;
 	if (Py_IsInitialized())
 	{
-		LockGIL lock;
+		EnsureThreadState ts;
 		PyObject* obj = PySys_GetObject(const_cast<char*>(name_));
 		if (obj)
 		{

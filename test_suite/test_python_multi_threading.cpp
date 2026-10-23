@@ -60,7 +60,7 @@ void testPythonMultiThreading()
 
 	initPythonEmbedding();
 
-	python::LockGIL lock;
+	python::EnsureThreadState ts;
 	PushMainModule pushMainModule(testFile);
 
 	python::TPyObjPtr pyTestFile(PY_ENFORCE_POINTER(python::pyBuildSimpleObject(testFile)));

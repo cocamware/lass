@@ -65,7 +65,7 @@ bool decrementReference(PyObject* pointee)
 	bool r = false;
 	if (Py_IsInitialized())
 	{
-		LockGIL lock;
+		EnsureThreadState ts;
 #ifdef Py_GIL_DISABLED
 		r = PyUnstable_Object_IsUniquelyReferenced(pointee);
 #else

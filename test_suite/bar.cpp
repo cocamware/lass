@@ -426,7 +426,7 @@ namespace lass
 			const TMap::const_iterator i = map_.find(key);
 			if (i == map_.end())
 			{
-				python::LockGIL lock;
+				python::EnsureThreadState ts;
 				throw python::PythonException(PyExc_KeyError, key);
 			}
 			return i->second;
@@ -443,7 +443,7 @@ namespace lass
 		{
 			if (!map_.erase(key))
 			{
-				python::LockGIL lock;
+				python::EnsureThreadState ts;
 				throw python::PythonException(PyExc_KeyError, key);
 			}
 		}

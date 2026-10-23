@@ -83,7 +83,7 @@ const std::string MultiCallbackImplBase::repr() const
 	// automatically wrapping everything up
 	PyObject * MultiCallback::_tp_call(PyObject * self, PyObject *args, PyObject* kwargs)
 	{
-		LockGIL lock;
+		EnsureThreadState ts;
 		if (!PyType_IsSubtype(self->ob_type , MultiCallback::_lassPyClassDef.type() ))
 		{
 			PyErr_SetString(PyExc_TypeError,"not castable to MultiCallback");
@@ -124,12 +124,12 @@ const std::string MultiCallbackImplBase::repr() const
 
 	void MultiCallback::call(const python::TPyObjPtr& args)
 	{
-		LockGIL lock;
+		EnsureThreadState ts;
 		pimpl_->call(args,this);
 	}
 	PyObject* MultiCallback::callVar(PyObject* args) 
 	{ 
-		LockGIL lock;
+		EnsureThreadState ts;
 		try
 		{
 			call(python::fromNakedToSharedPtrCast<PyObject>(args));
@@ -152,12 +152,12 @@ const std::string MultiCallbackImplBase::repr() const
 	}
 	void MultiCallback::add(const python::TPyObjPtr& args)
 	{
-		LockGIL lock;
+		EnsureThreadState ts;
 		pimpl_->add(args);
 	}
 	PyObject* MultiCallback::addVar(PyObject* args)
 	{
-		LockGIL lock;
+		EnsureThreadState ts;
 		try
 		{
 			add(python::fromNakedToSharedPtrCast<PyObject>(args));
