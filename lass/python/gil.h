@@ -46,6 +46,12 @@
 #include "python_common.h"
 #include "../util/non_copyable.h"
 
+#include <type_traits>
+
+#if !defined(LASS_PY_LIMITED_API) && LASS_PY_VERSION_FLOOR >= 0x030c0000 // >= 3.12
+#	define LASS_PYTHON_FAST_TSTATE_CHECK 1
+#endif
+
 namespace lass
 {
 namespace python
@@ -103,7 +109,11 @@ public:
 	 *        (if enabled).
 	 */
 	EnsureThreadState():
+#ifdef LASS_PYTHON_FAST_TSTATE_CHECK
+		state_(hasAttachedThreadState() ? noop_ : static_cast<TState>(PyGILState_Ensure()))
+#else
 		state_(PyGILState_Ensure())
+#endif
 	{
 	}
 
@@ -121,10 +131,30 @@ public:
 	 */
 	~EnsureThreadState()
 	{
-		PyGILState_Release(state_);
+		if (state_ != noop_)
+		{
+			PyGILState_Release(static_cast<PyGILState_STATE>(state_));
+		}
 	}
 private:
-	PyGILState_STATE state_;
+
+	using TState = std::underlying_type_t<PyGILState_STATE>;
+
+#ifdef LASS_PYTHON_FAST_TSTATE_CHECK
+	static bool hasAttachedThreadState()
+	{
+#	if LASS_PY_VERSION_FLOOR >= 0x030d0000
+		return PyThreadState_GetUnchecked() != nullptr;
+#	else
+		return _PyThreadState_UncheckedGet() != nullptr;
+#	endif
+	}
+#endif
+
+	static constexpr TState noop_ = static_cast<TState>(-1);
+	static_assert(noop_ != PyGILState_LOCKED && noop_ != PyGILState_UNLOCKED);
+
+	TState state_;
 };
 
 

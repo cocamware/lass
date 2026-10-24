@@ -51,7 +51,10 @@
 #include "python_embedding.h"
 #include "../lass/python/python_api.h"
 
+#include <algorithm>
+#include <chrono>
 #include <thread>
+#include <vector>
 
 namespace
 {
@@ -198,12 +201,94 @@ void testPythonThreadStateWorkerThread()
 }
 
 
+#if LASS_PYTHON_FAST_TSTATE_CHECK && defined(NDEBUG)
+namespace
+{
+	template <size_t n, typename Func>
+	double measureFunc(Func func)
+	{
+		using steady_clock = std::chrono::steady_clock;
+		using nanoseconds = std::chrono::duration<double, std::nano>;
+
+		const auto start = steady_clock::now();
+		for (size_t i = 0; i < n; ++i)
+		{
+			func();
+		}
+		const auto stop = steady_clock::now();
+		const nanoseconds delta = std::chrono::duration_cast<nanoseconds>(stop - start);
+		return delta.count() / static_cast<double>(n);
+	}
+
+	std::pair<double, double> measurePaths()
+	{
+		constexpr size_t n = 1'000'000;
+		constexpr size_t m = 9;
+
+		auto baseline = [] { auto state = PyGILState_Ensure(); PyGILState_Release(state); };
+		auto testPath = [] { lass::python::EnsureThreadState nested; };
+
+		std::vector<double> timesBaseline;
+		std::vector<double> timesTestPath;
+		for (size_t k = 0; k < m; ++k)
+		{
+			double tBaseline = measureFunc<n>(baseline);
+			double tTestPath = measureFunc<n>(testPath);
+			LASS_COUT << "iteration " << k << ": base=" << tBaseline << "ns, test=" << tTestPath << "ns\n";
+			timesBaseline.push_back(tBaseline);
+			timesTestPath.push_back(tTestPath);
+		}
+
+		std::sort(timesBaseline.begin(), timesBaseline.end());
+		std::sort(timesTestPath.begin(), timesTestPath.end());
+
+		double bestBaseline = timesBaseline.front();
+		double bestTestPath = timesTestPath.front();
+		double worstBaseline = timesBaseline.back();
+		double worstTestPath = timesTestPath.back();
+		double medianBaseline = timesBaseline[timesBaseline.size() / 2];
+		double medianTestPath = timesTestPath[timesTestPath.size() / 2];
+
+		LASS_COUT << "Baseline: best=" << bestBaseline << "ns, median=" << medianBaseline << "ns, worst=" << worstBaseline << "ns\n";
+		LASS_COUT << "TestPath: best=" << bestTestPath << "ns, median=" << medianTestPath << "ns, worst=" << worstTestPath << "ns\n";
+
+		return std::make_pair(bestBaseline, bestTestPath);
+	}
+}
+
+void testPythonThreadStatePerf()
+{
+	using namespace lass::python;
+
+	initPythonEmbedding();
+	EnsureThreadState ts;
+
+	LASS_COUT << "--- Nested calls\n";
+	{
+		auto [bestBaseline, bestTestPath] = measurePaths();
+		LASS_TEST_CHECK(bestTestPath * 1.5 < bestBaseline);
+	}
+
+	LASS_COUT << "--- Unnested calls\n";
+	{
+		DetachThreadState detach;
+		auto [bestBaseline, bestTestPath] = measurePaths();
+		LASS_TEST_CHECK(bestTestPath <= bestBaseline * 1.1);
+	}
+}
+
+#endif
+
+
 TUnitTest test_python_thread_state()
 {
 	return TUnitTest
 	{
 		LASS_TEST_CASE(testPythonThreadStateMainThread),
 		LASS_TEST_CASE(testPythonThreadStateWorkerThread),
+#if LASS_PYTHON_FAST_TSTATE_CHECK && defined(NDEBUG)
+		LASS_TEST_CASE(testPythonThreadStatePerf),
+#endif
 	};
 }
 
