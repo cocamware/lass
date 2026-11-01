@@ -166,8 +166,7 @@ you're using to build Lass.
 
 **NOTE**: This requires CMake >= 3.26
 
-**NOTE**: The Stable ABI is not supported on free-threaded Python builds (and
-Lass itself does not support free-threaded Python yet anyway).
+**NOTE**: The Stable ABI is not supported on free-threaded Python builds.
 
 **NOTE**: By default, Lass will _not_ be built for the Stable ABI, but uses the
 full width of the Python API.
@@ -196,6 +195,31 @@ nothing if Lass was not built for the Stable ABI:
 ```cmake
 Lass_target_limited_api(mytarget)
 ```
+
+
+Free-threaded Python
+--------------------
+
+Lass supports building extension modules for free-threaded Python >= 3.14. This is
+currently an opt-in, and needs to be explicitly enabled on each extension module:
+
+```cpp
+PY_MODULE_SUPPORT_FREE_THREADING( mymodule, true )
+```
+
+By enabling this, you promise that your own exported C++ code is safe to call from
+multiple threads at once: without the GIL, nothing serializes calls into your classes
+and functions anymore.
+
+On regular GIL-based Python builds this macro has no effect.
+
+**NOTE**: By default, without this macro, extension modules will still require the GIL
+and will enable it even on free-threaded Python builds, for the whole process with a
+`RuntimeWarning`.
+
+**NOTE**: This is currently not compatible with Stable ABI (Limited C API) support.
+
+**NOTE**: This is currently still considered an experimental feature.
 
 
 Tested platforms

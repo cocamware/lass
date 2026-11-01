@@ -166,6 +166,34 @@ public:
 	 */
 	void setPostInject(const TPostInject& callback);
 
+	/** Enable or disable support for free-threaded Python builds.
+	 * 
+	 *  @param supportFreeThreading `true` if free-threaded Python is supported by this module.
+	 *
+	 *  The method sets the module's `Py_mod_gil` to `Py_MOD_GIL_NOT_USED` when support
+	 *  for [free-threaded Python](https://docs.python.org/3/howto/free-threading-python.html)
+	 *  is enabled, and to `Py_MOD_GIL_USED` when disabled.
+	 * 
+	 *  By default, modules disable free-threaded support and set `Py_mod_gil` to
+	 *  `Py_MOD_GIL_USED`, even when built against a free-threaded Python! So importing
+	 *  the module in a free-threaded interpreter re-enables the GIL for the whole
+	 *  process with a `RuntimeWarning`.
+	 * 
+	 *  Declaring free-threaded support promises the module can run safely without the
+	 *  GIL. This is an explicit opt-in choice for the module's maintainer, as it
+	 *  requires protecting all shared resources to which access was normally serialized
+	 *  by the GIL.
+	 * 
+	 *  @note This only has an effect when Lass is built against a free-threaded Python,
+	 *        which requires at least Python 3.14 and excludes the Stable ABI
+	 *        (Limited C API). In all other builds, this flag is ignored.
+	 * 
+	 *  @warning THIS IS AN EXPERIMENTAL FEATURE
+	 * 
+	 *  @sa PY_MODULE_SUPPORT_FREE_THREADING
+	 */
+	void enableFreeThreadingSupport(bool supportFreeThreading);
+
 	/** Add a function dispatcher to the module.
 	 *  Used internally by function export macros to register C++ functions.
 	 *  @param dispatcher Function dispatcher for overload resolution

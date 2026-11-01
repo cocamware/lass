@@ -871,7 +871,9 @@ std::pair<python::Slice, int> testSlice(python::Slice slice, int sequenceLength)
 
 using namespace lass::test;
 
-PY_DECLARE_MODULE_DOC( embedding, "Documentation for module embedding" )
+PY_DECLARE_MODULE_DOC( embedding, "Documentation for module embedding" ) 
+
+PY_MODULE_SUPPORT_FREE_THREADING( embedding, true )
 
 PY_MODULE_CLASS( embedding, PyTestCallback );
 PY_MODULE_CLASS( embedding, PythonFoo );

@@ -38,6 +38,7 @@
 from __future__ import annotations
 
 import sys
+import sysconfig
 import threading
 import unittest
 
@@ -46,10 +47,16 @@ import embedding
 NUM_THREADS = 8
 
 
+def isFreeThreadedBuild() -> bool:
+    return bool(sysconfig.get_config_var("Py_GIL_DISABLED"))
+
+
 class TestGIL(unittest.TestCase):
-    def testGilAlwaysEnabled(self) -> None:
+    def testGilStaysDisabled(self) -> None:
         if sys.version_info >= (3, 13):
-            self.assertTrue(sys._is_gil_enabled())
+            self.assertEqual(not sys._is_gil_enabled(), isFreeThreadedBuild())
+        else:
+            self.assertFalse(isFreeThreadedBuild())
 
 
 class TestCallbacksFromCpp(unittest.TestCase):

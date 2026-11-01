@@ -237,6 +237,25 @@
 #define PY_DECLARE_MODULE( i_module ) \
 	PY_DECLARE_MODULE_NAME_DOC( i_module, LASS_STRINGIFY(i_module), 0)
 
+/** @brief Enable or disable support for free-threaded Python builds.
+ *  @ingroup PyModuleDeclaration
+ *
+ *  @param i_module Module identifier declared by `PY_DECLARE_MODULE_*()`
+ *  @param v_supportFreeThreading `true` if free-threaded Python is supported by this module.
+ *
+ *  See lass::python::ModuleDefinition::enableFreeThreadingSupport() for more details.
+ *
+ *  @par Example
+ *  ```cpp
+ *  PY_MODULE_SUPPORT_FREE_THREADING(mymodule, true)
+ *  ```
+ *
+ *  @warning THIS IS AN EXPERIMENTAL FEATURE
+ */
+#define PY_MODULE_SUPPORT_FREE_THREADING( i_module, v_supportFreeThreading )\
+	LASS_EXECUTE_BEFORE_MAIN_EX\
+	( LASS_CONCATENATE( lassExecutePyModuleSupportFreeThreading_, i_module),\
+		i_module.enableFreeThreadingSupport( v_supportFreeThreading ); )
 
 
 /** @defgroup PyModuleEntrypoint Module Entrypoint and Injection Macros

@@ -159,6 +159,13 @@ void ModuleDefinition::setPostInject(const TPostInject& callback)
 	postInject_ = callback;
 }
 
+void ModuleDefinition::enableFreeThreadingSupport([[maybe_unused]] bool supportFreeThreading)
+{
+#ifdef Py_GIL_DISABLED
+	setSlot(Py_mod_gil, supportFreeThreading ? Py_MOD_GIL_NOT_USED : Py_MOD_GIL_USED);
+#endif
+}
+
 /** new-style class addition.
  *
  *  This function adds a class definition to a table that will be injected when the module is.
