@@ -77,7 +77,11 @@
 #include "pyobject_plus.h"
 #include "shadowee_traits.h"
 #include "../meta/is_derived.h"
+
 #include <type_traits>
+#ifdef Py_GIL_DISABLED
+#include <mutex>
+#endif
 
 namespace lass
 {
@@ -176,8 +180,9 @@ protected:
 	ShadowBaseCommon();
 	~ShadowBaseCommon() override;
 
-	void registerShadowee(TShadoweeID shadoweeID, ShadoweeConstness constness);
+	ShadowBaseCommon* registerShadowee(TShadoweeID shadoweeID, ShadoweeConstness constness);
 	void unregisterShadowee(TShadoweeID shadoweeID, ShadoweeConstness constness);
+
 private:
 	typedef std::pair<TShadoweeID, ShadoweeConstness> TCacheKey;
 
@@ -191,11 +196,18 @@ private:
 		}
 	};
 
-	typedef std::unordered_map<TCacheKey, ShadowBaseCommon*, CacheKeyHash> TCache;
+	struct Cache
+	{
+		std::unordered_map<TCacheKey, ShadowBaseCommon*, CacheKeyHash> map;
+#ifdef Py_GIL_DISABLED
+		std::mutex mutex;
+#endif
+	};
+
 	ShadowBaseCommon(const ShadowBaseCommon&);
 	ShadowBaseCommon& operator=(const ShadowBaseCommon&);
 
-	static TCache& cache();
+	static Cache& cache();
 };
 
 /** @ingroup ShadowClasses
@@ -423,7 +435,15 @@ typename ShadowType::TShadowPtr makeShadow(
 			}
 		}
 	}
-	return TShadowPtr(impl::fixObjectType(new ShadowType(shadowee, constness)));
+
+	TShadowPtr p(impl::fixObjectType(new ShadowType(shadowee, constness)));
+	if (auto other = p->registerShadowObject())
+	{
+		LASS_ASSERT(other != p);
+		LASS_ENFORCE(other->ob_type == p->ob_type && other->constCppObject() == p->constCppObject());
+		p = staticPyCast<TShadowPtr>(std::move(other));
+	}
+	return p;
 }
 
 /** @ingroup ShadowClasses
@@ -763,6 +783,16 @@ public:
 	static void registerWithParent()
 	{
 	}
+
+	/** Try to register this shadow object for shadowee, or return existing registered shadow
+	 *  @return _existing_ shadow object if it was found, `nullptr` if this shadow object was registered
+	 *  @internal
+	 */
+	TShadowPtr registerShadowObject()
+	{
+		return TShadowPtr(static_cast<ShadowType*>(impl::ShadowBaseCommon::registerShadowee(TConstPointerTraits::id(shadowee_), constness_)));
+	}
+
 protected:
 	typedef TShadowPtr (*TDerivedMaker)(const TConstShadoweePtr&, impl::ShadoweeConstness);
 	ShadowClass(const TConstShadoweePtr& shadowee, impl::ShadoweeConstness constness): 
@@ -770,7 +800,6 @@ protected:
 		constness_(constness)
 	{
 		TConstPointerTraits::acquire(shadowee_);
-		impl::ShadowBaseCommon::registerShadowee(TConstPointerTraits::id(shadowee_), constness_);
 	}
 	~ShadowClass()
 	{

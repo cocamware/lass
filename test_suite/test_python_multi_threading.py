@@ -157,6 +157,54 @@ class TestPyObjectPlusChurn(unittest.TestCase):
         self.assertEqual(getRefCount(embedding.Bar), refsBarType)
 
 
+class TestShadowObjectChurn(unittest.TestCase):
+    def testShadowTypeRefCounts(self) -> None:
+        # have NUM_THREADS containers all pointing to same C++ Eggs objects
+        # getting them back to Python will create/destroy/recreate shadow wrappers
+        # and different threads will create them for same objects concurrently.
+        size = 20  # small batch size to increase the collision
+        items = [embedding.Eggs(i) for i in range(size)]
+        boxes = [
+            embedding.ShadowedIteratorContainer.make(items) for _ in range(NUM_THREADS)
+        ]
+        del items
+
+        def func(index: int) -> None:
+            box = boxes[index]
+            for _ in range(N // size):
+                for i, b in enumerate(box):
+                    assert isinstance(b, embedding.Eggs)
+                    self.assertEqual(b.number, i)
+
+        refsEggsType = getRefCount(embedding.Eggs)
+        runInThreads(func)
+        self.assertEqual(getRefCount(embedding.Eggs), refsEggsType)
+
+    def testSameWrappers(self) -> None:
+        # Test that all threads create the same wrapper if they are being held
+        items = [embedding.Eggs(i) for i in range(BATCH_SIZE)]
+        boxes = [
+            embedding.ShadowedIteratorContainer.make(items) for _ in range(NUM_THREADS)
+        ]
+        del items
+        wrappers: list[list[embedding.Spam]] = []
+
+        def func(index: int) -> None:
+            box = boxes[index]
+            wrappers[index] = list(box)
+
+        refsEggsType = getRefCount(embedding.Eggs)
+        for _ in range(N // BATCH_SIZE):
+            wrappers = [[] for _ in range(NUM_THREADS)]
+            runInThreads(func)
+            self.assertTrue(all(len(ws) == BATCH_SIZE for ws in wrappers))
+            self.assertTrue(
+                all(all(w is ws[0] for w in ws[1:]) for ws in zip(*wrappers))
+            )
+        wrappers = []
+        self.assertEqual(getRefCount(embedding.Eggs), refsEggsType)
+
+
 test = unittest.defaultTestLoader.loadTestsFromModule(sys.modules[__name__])
 testRunner = unittest.TextTestRunner(verbosity=2)
 result = testRunner.run(test)

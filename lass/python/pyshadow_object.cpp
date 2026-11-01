@@ -23,7 +23,7 @@
  *	The Original Developer is the Initial Developer.
  *	
  *	All portions of the code written by the Initial Developer are:
- *	Copyright (C) 2004-2025 the Initial Developer.
+ *	Copyright (C) 2004-2026 the Initial Developer.
  *	All Rights Reserved.
  *	
  *	Contributor(s):
@@ -41,7 +41,7 @@
  */
 
 #include "python_common.h"
-#include "pyshadow_object.h" 
+#include "pyshadow_object.h"
 
 namespace lass
 {
@@ -49,6 +49,34 @@ namespace python
 {
 namespace impl
 {
+
+namespace
+{
+
+ShadowBaseCommon* tryIncRef(ShadowBaseCommon* obj)
+{
+#ifdef Py_GIL_DISABLED
+	return PyUnstable_TryIncRef(obj) ? obj : nullptr;
+#else
+	if (Py_REFCNT(obj) > 0)
+	{
+		Py_INCREF(obj);
+		return obj;
+	}
+	return nullptr;
+#endif
+}
+
+void enableTryIncRef([[maybe_unused]] impl::ShadowBaseCommon* obj)
+{
+#ifdef Py_GIL_DISABLED
+	PyUnstable_EnableTryIncRef(obj);
+#endif
+}
+
+}
+
+
 
 ShadowBaseCommon::ShadowBaseCommon()
 {
@@ -65,24 +93,47 @@ TPyObjPtr ShadowBaseCommon::findShadowObject(TShadoweeID shadoweeID, ShadoweeCon
 	{
 		return TPyObjPtr();
 	}
-	TCache& c = cache();
-	auto i = c.find(TCacheKey(shadoweeID, constness));
-	if (i == c.end())
+	Cache& c = cache();
+#ifdef Py_GIL_DISABLED
+	std::lock_guard lock(c.mutex);
+#endif
+	auto i = c.map.find(TCacheKey(shadoweeID, constness));
+	if (i == c.map.end())
 	{
 		return TPyObjPtr();
 	}
-	return fromNakedToSharedPtrCast<PyObject>(i->second);
+	return TPyObjPtr(tryIncRef(i->second));
 }
 
 
-void ShadowBaseCommon::registerShadowee(TShadoweeID shadoweeID, ShadoweeConstness constness)
+ShadowBaseCommon*
+ShadowBaseCommon::registerShadowee(TShadoweeID shadoweeID, ShadoweeConstness constness)
 {
 	if (!shadoweeID)
 	{
-		return;
+		return nullptr;
 	}
-	auto r = cache().emplace(TCacheKey(shadoweeID, constness), this);
-	LASS_ENFORCE(r.second);
+	Cache& c = cache();
+#ifdef Py_GIL_DISABLED
+	std::lock_guard lock(c.mutex);
+#endif
+	auto [i, inserted] = c.map.try_emplace(TCacheKey(shadoweeID, constness), this);
+	if (!inserted)
+	{
+		// there's (already) another shadow class registered for the same shadowee. but is it still alive?
+		LASS_ENFORCE(i->second != this);
+		if (auto other = tryIncRef(i->second))
+		{
+			return other;  // yes, keep other
+		}
+		else
+		{
+			i->second = this;  // the other is dying, replace it
+		}
+	}
+	LASS_ASSERT(i->second == this);
+	enableTryIncRef(i->second);
+	return nullptr;  // this one has been registered
 }
 
 
@@ -92,21 +143,22 @@ void ShadowBaseCommon::unregisterShadowee(TShadoweeID shadoweeID, ShadoweeConstn
 	{
 		return;
 	}
-	TCache& c = cache();
-	if (c.empty())
+	Cache& c = cache();
+#ifdef Py_GIL_DISABLED
+	std::lock_guard lock(c.mutex);
+#endif
+	auto i = c.map.find(TCacheKey(shadoweeID, constness));
+	if(i != c.map.end() && i->second == this)
 	{
-		return; // Cache has already been emptied.
+		c.map.erase(i);
 	}
-	auto i = c.find(TCacheKey(shadoweeID, constness));
-	LASS_ENFORCE(i != c.end() && i->second == this);
-	c.erase(i);
 }
 
 
-ShadowBaseCommon::TCache& ShadowBaseCommon::cache()
+ShadowBaseCommon::Cache& ShadowBaseCommon::cache()
 {
-	static TCache cache_;
-	return cache_;
+	static Cache* cache_ = new Cache;
+	return *cache_;
 }
 
 }
