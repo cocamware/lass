@@ -154,7 +154,7 @@ class LassConan(ConanFile):  # type: ignore[misc]
         "with_stubgen": "auto",
         "py_stable_abi": False,
     }
-    requires = "syspython/1.0.9@cocamware/stable"
+    requires = "syspython/1.0.10@cocamware/stable"
 
     def export_sources(self) -> None:
         git = Git(self)

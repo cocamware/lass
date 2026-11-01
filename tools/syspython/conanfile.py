@@ -70,7 +70,7 @@ class _Options(Protocol):
 
 class SysPython(ConanFile):  # type: ignore[misc]
     name = "syspython"
-    version = "1.0.9"
+    version = "1.0.10"
     user = "cocamware"
     channel = "stable"
     description = "Discovers your system's Python and allow to use it as a requirement"
@@ -190,7 +190,10 @@ class SysPython(ConanFile):  # type: ignore[misc]
                 return " ".join(escape(val) for val in value)
             raise TypeError(value)
 
-        major, minor, patch = self._python_version.split(".")
+        match = re.match(r"(\d+)\.(\d+)\.(\d+)", self._python_version)
+        assert match, f"Unexpected version: {self._python_version}"
+        major, minor, patch = match.groups()
+
         values = {
             "executable": self._python_executable,
             "library": self._python_library,
@@ -255,7 +258,7 @@ class SysPython(ConanFile):  # type: ignore[misc]
 
     @property
     def _python_version(self) -> str:
-        """Short version like 3.7"""
+        """Full version like 3.14.0 or 3.16.0a2"""
         return self._python_get_config_var("py_version")
 
     @property

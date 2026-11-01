@@ -1,6 +1,6 @@
 set(Python_VERSION_MAJOR @{major})
 set(Python_VERSION_MINOR @{minor})
-set(Python_VERSION_PATCH @{minor})
+set(Python_VERSION_PATCH @{patch})
 set(Python_VERSION @{version})
 
 set(Python_EXECUTABLE @{executable})
