@@ -46,8 +46,6 @@
 #include "python_common.h"
 #include "gil.h"
 #include "../util/shared_ptr.h"
-#include "../util/singleton.h"
-#include "../util/thread.h"
 
 namespace lass
 {
@@ -58,15 +56,6 @@ class PyObjectPlus;
 
 namespace impl
 {
-	/** @internal
-	 *  Fast reentrant lock for reference count operations
-	 */
-	inline util::CriticalSection& referenceMutex()
-	{
-		using namespace util;
-		return *Singleton<CriticalSection, destructionPriorityInternalPythonMutex>::instance();
-	}
-
 	template <typename PyObjectPtr>
 	void forceObjectType(PyObjectPtr object, PyTypeObject* type)
 	{
