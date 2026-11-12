@@ -93,14 +93,6 @@ namespace lass::python
 
 }
 
-#ifdef Py_LIMITED_API
-#	ifndef LASS_PY_LIMITED_API
-#		error "Lass was not built against the Limited API"
-#	elif Py_LIMITED_API + 0 < LASS_PY_LIMITED_API + 0
-#		error "Py_LIMITED_API is older than the floor Lass was built for; raise Py_LIMITED_API to at least Lass's floor"
-#	endif
-#endif
-
 #ifdef LASS_PYTHON_DLL
 #	undef LASS_PYTHON_DLL
 #endif
@@ -157,9 +149,32 @@ namespace lass::python
 #	pragma warning(pop)
 #endif
 
-#if defined(Py_LIMITED_API) && defined(Py_GIL_DISABLED)
-#	error "Lass does not support the Stable ABI on free-threaded Python"
+
+#if defined(LASS_PY_LIMITED_API)
+#	if defined(Py_GIL_DISABLED) || defined(LASS_PY_GIL_DISABLED)
+#		error "Lass does not support the Stable ABI on free-threaded Python"
+#	endif
+#	if defined(Py_LIMITED_API) && Py_LIMITED_API + 0 < LASS_PY_LIMITED_API
+#		error "Py_LIMITED_API is older than the floor Lass was built for; raise Py_LIMITED_API to at least Lass's floor"
+#	endif
+#	if PY_VERSION_HEX < LASS_PY_LIMITED_API
+#		error "Python headers are older than the floor Lass was built for"
+#	endif
+#else
+#	if (PY_VERSION_HEX & 0xffff0000) != (LASS_PY_VERSION_HEX & 0xffff0000)
+#		error "PY_VERSION_HEX is incompatible with the version Lass was built for"
+#	endif
+#	if defined(Py_LIMITED_API)
+#		error "Lass was not built against the Limited API"
+#	endif
+#	if defined(Py_GIL_DISABLED) && !defined(LASS_PY_GIL_DISABLED)
+#		error "Lass was not built for free-threaded Python"
+#	endif
+#	if defined(LASS_PY_GIL_DISABLED) && !defined(Py_GIL_DISABLED)
+#		error "Lass was built for free-threaded Python but Py_GIL_DISABLED is not defined, on Windows the build system must define it"
+#	endif
 #endif
+
 
 // oh r'ly? Because of some issue lost to ancient history, pyport.h will
 // redefine following functions on FreeBSD > 500039 (and Apple?),

@@ -93,8 +93,41 @@ if(Python_Development_FOUND)
 		set(LASS_PYTHON_DEBUG_POSTFIX)
 	endif()
 
+	function(_lass_python_query VARIABLE what query)
+		if(NOT DEFINED ${VARIABLE})
+			if (NOT DEFINED _${VARIABLE} OR NOT Python_EXECUTABLE STREQUAL _${VARIABLE}_EXECUTABLE)
+				message(STATUS "Looking for ${what}")
+				execute_process(COMMAND "${Python_EXECUTABLE}" -c "import sys, sysconfig; sys.stdout.write(${query})"
+					RESULT_VARIABLE _result
+					OUTPUT_VARIABLE _value
+					ERROR_VARIABLE _error
+				)
+				if(NOT _result)
+					message(STATUS "Looking for ${what} - found: ${_value}")
+					set(_${VARIABLE} "${_value}" CACHE INTERNAL "${what}")
+					set(_${VARIABLE}_EXECUTABLE "${Python_EXECUTABLE}" CACHE INTERNAL "${what}")
+				else()
+					message(SEND_ERROR "Looking for ${what} - failed\n${_error}")
+					set(_value)
+				endif()
+			else()
+				set(_value "${_${VARIABLE}}")
+			endif()
+			set(${VARIABLE} "${_value}" PARENT_SCOPE)
+		endif()
+	endfunction()
+
+	_lass_python_query(Lass_PYTHON_BASE_PREFIX "sys.base_prefix" "sys.base_prefix.replace('\\\\', '/')")
+	_lass_python_query(Lass_PY_VERSION_HEX "sys.hexversion" "hex(sys.hexversion)")
+	set(LASS_PY_VERSION_HEX "${Lass_PY_VERSION_HEX}")
+	_lass_python_query(Lass_PY_GIL_DISABLED "Py_GIL_DISABLED" "str(sysconfig.get_config_var('Py_GIL_DISABLED') or '0')")
+	set(LASS_PY_GIL_DISABLED "${Lass_PY_GIL_DISABLED}")
+	if (DEFINED Python_FREE_THREADED AND (Python_FREE_THREADED OR Lass_PY_GIL_DISABLED) AND NOT (Python_FREE_THREADED AND Lass_PY_GIL_DISABLED))
+		message(SEND_ERROR "value of Python_FREE_THREADED=${Python_FREE_THREADED} does not correspond with Lass_PY_GIL_DISABLED=${Lass_PY_GIL_DISABLED}")
+	endif()
+
 	if (Lass_PYTHON_SABI)
-		if (Python_FREE_THREADED)
+		if (Lass_PY_GIL_DISABLED)
 			message(FATAL_ERROR "Lass does not support the Stable ABI on free-threaded Python")
 		endif()
 		if (NOT Python_Development.SABIModule_FOUND)
@@ -123,28 +156,6 @@ if(Python_Development_FOUND)
 	else()
 		set(LASS_PY_LIMITED_API)
 	endif()
-
-	if(NOT DEFINED Lass_PYTHON_BASE_PREFIX)
-		if (NOT DEFINED _Lass_PYTHON_BASE_PREFIX OR NOT Python_EXECUTABLE STREQUAL _Lass_PYTHON_PREFIX_EXECUTABLE)
-			message(STATUS "Looking for sys.base_prefix")
-			execute_process(COMMAND "${Python_EXECUTABLE}" -c "import sys; sys.stdout.write(sys.base_prefix.replace('\\\\', '/'))"
-				RESULT_VARIABLE __Lass_PYTHON_PREFIX_RESULT
-				OUTPUT_VARIABLE Lass_PYTHON_BASE_PREFIX
-				ERROR_VARIABLE __Lass_PYTHON_PREFIX_ERROR
-			)
-			if(NOT __Lass_PYTHON_PREFIX_RESULT)
-				set(_Lass_PYTHON_BASE_PREFIX "${Lass_PYTHON_BASE_PREFIX}" CACHE INTERNAL "sys.base_prefix")
-				set(_Lass_PYTHON_PREFIX_EXECUTABLE "${Python_EXECUTABLE}" CACHE INTERNAL "sys.base_prefix")
-				message(STATUS "Looking for sys.base_prefix - found: ${Lass_PYTHON_BASE_PREFIX}")
-			else()
-				set(Lass_PYTHON_BASE_PREFIX)
-				message(STATUS "Looking for sys.base_prefix - failed\n${__Lass_PYTHON_PREFIX_ERROR}")
-			endif()
-		else()
-			set(Lass_PYTHON_BASE_PREFIX "${_Lass_PYTHON_BASE_PREFIX}")
-		endif()
-	endif()
-
 
 	if(NOT "${Python_INCLUDE_DIR}" STREQUAL "${_Lass_Python_INCLUDE_DIR}")
 		set(_python_header "${Python_INCLUDE_DIR}/Python.h")
