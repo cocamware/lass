@@ -12,15 +12,15 @@ if(Lass_HAVE_PYTHON)
     set(Lass_Py_LIMITED_API "@LASS_PY_LIMITED_API@")
 
     list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}")
-
-    set(_Lass_FIND_PYTHON_ARGS Python "${Lass_PYTHON_VERSION}" EXACT
-                               COMPONENTS Interpreter Development)
-    if(Lass_PYTHON_SABI)
-        list(APPEND _Lass_FIND_PYTHON_ARGS Development.SABIModule)
-    endif()
-
     include(CMakeFindDependencyMacro)
-    find_dependency(${_Lass_FIND_PYTHON_ARGS})
+
+    if(Lass_PYTHON_SABI)
+        find_dependency(Python "${Lass_PYTHON_SABI}"
+                        COMPONENTS Interpreter Development Development.SABIModule)
+    else()
+        find_dependency(Python "${Lass_PYTHON_VERSION}" EXACT
+                        COMPONENTS Interpreter Development)
+    endif()
 
 endif()
 
