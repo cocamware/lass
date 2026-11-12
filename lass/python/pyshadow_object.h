@@ -374,7 +374,7 @@ private:
 				PyErr_Clear();
 			}
 		}
-#if (PY_VERSION_HEX < 0x030d0000) || (defined(LASS_PY_LIMITED_API) && LASS_PY_LIMITED_API+0 < 0x030d0000) // < 3.13
+#if LASS_PY_VERSION_FLOOR < 0x030d0000 // < 3.13
 		auto typeShim = reinterpret_cast<impl::PyTypeObjectShim*>(obj->ob_type);
 		PyErr_Format(PyExc_TypeError, "%s not convertible to %s", typeShim->tp_name, T::_lassPyClassDef.name());
 #else

@@ -751,7 +751,7 @@ template <typename T>
 struct PyExportTraits< Self<T> > : public PyExportTraits<T>
 {
 	constexpr static const char* py_typing = "Self";
-#if PY_VERSION_HEX < 0x030b0000 // < 3.11
+#if LASS_PY_VERSION_FLOOR < 0x030b0000 // < 3.11
 	constexpr static const char* py_typing_preamble = "from typing_extensions import Self";
 #else
 	constexpr static const char* py_typing_preamble = "from typing import Self";

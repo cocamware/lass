@@ -178,7 +178,7 @@ void putenv(const char* key, const char* value)
  */
 unsigned long runtimeVersion()
 {
-#if (PY_VERSION_HEX < 0x030b0000) || (defined(LASS_PY_LIMITED_API) && LASS_PY_LIMITED_API+0 < 0x030b0000) // < 3.11
+#if LASS_PY_VERSION_FLOOR < 0x030b0000 // < 3.11
 	static const unsigned long version = []() {
 		unsigned long major = 0;
 		unsigned long minor = 0;

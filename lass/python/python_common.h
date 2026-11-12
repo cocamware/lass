@@ -160,6 +160,7 @@ namespace lass::python
 #	if PY_VERSION_HEX < LASS_PY_LIMITED_API
 #		error "Python headers are older than the floor Lass was built for"
 #	endif
+#	define LASS_PY_VERSION_FLOOR LASS_PY_LIMITED_API
 #else
 #	if (PY_VERSION_HEX & 0xffff0000) != (LASS_PY_VERSION_HEX & 0xffff0000)
 #		error "PY_VERSION_HEX is incompatible with the version Lass was built for"
@@ -173,6 +174,7 @@ namespace lass::python
 #	if defined(LASS_PY_GIL_DISABLED) && !defined(Py_GIL_DISABLED)
 #		error "Lass was built for free-threaded Python but Py_GIL_DISABLED is not defined, on Windows the build system must define it"
 #	endif
+#	define LASS_PY_VERSION_FLOOR LASS_PY_VERSION_HEX
 #endif
 
 

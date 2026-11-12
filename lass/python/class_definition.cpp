@@ -432,7 +432,7 @@ PyObject* ClassDefinition::freezeDefinition(PyObject* module, const char* scopeN
 
 	PyObject* type = type_.get();
 
-#if (PY_VERSION_HEX < 0x030e0000) || (defined(LASS_PY_LIMITED_API) && LASS_PY_LIMITED_API+0 < 0x030e0000) // < 3.14
+#if LASS_PY_VERSION_FLOOR < 0x030e0000 // < 3.14
 	// check a few assumptions
 	auto typeShim = reinterpret_cast<impl::PyTypeObjectShim*>(type);
 	LASS_ENFORCE(typeShim->tp_dealloc == &dealloc);
@@ -496,7 +496,7 @@ PyObject* ClassDefinition::freezeDefinition(PyObject* module, const char* scopeN
 
 int ClassDefinition::freezeType()
 {
-#if (PY_VERSION_HEX < 0x030e0000) || (defined(LASS_PY_LIMITED_API) && LASS_PY_LIMITED_API+0 < 0x030e0000) // < 3.14
+#if LASS_PY_VERSION_FLOOR < 0x030e0000 // < 3.14
 	auto typeShim = reinterpret_cast<impl::PyTypeObjectShim*>(type());
 	typeShim->tp_flags |= Py_TPFLAGS_IMMUTABLETYPE;
 #else
