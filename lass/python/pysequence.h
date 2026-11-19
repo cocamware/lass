@@ -221,10 +221,16 @@ namespace impl
 				Slice slice { i, i + 1, 1 };
 				return assSlice(slice, nullptr);
 			}
-			if (pyGetSimpleObject(obj, *this->next(this->begin(), i)) != 0)
+			typename TArgTraits::TStorage value;
+			if (pyGetSimpleObject(obj, value) != 0) // may suspend critical section
 			{
 				return -1;
 			}
+			if (!this->checkIndex(i)) // so check again
+			{
+				return -1;
+			}
+			*this->next(this->begin(), i) = TArgTraits::arg(value);
 			return 0;
 		}
 		int assSlice(Slice slice, PyObject* other) override

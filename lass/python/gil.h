@@ -241,6 +241,100 @@ private:
 
 
 
+/** Lock Python objects on free-threaded Python builds
+ * 
+ *  Free-threaded Python builds cannot rely on the Global Interpreter Lock (GIL) to stop multiple
+ *  threads from accessing the same object at the same time. CriticalSection begins a Python
+ *  critical section on an object, which locks that object's per-object mutex. That's the same
+ *  lock CPython itself uses for its built-in containers so locking a `list` or `dict` also
+ *  synchronizes with CPython's own operations on it.
+ * 
+ *  @note CriticalSection only has effect when built against free-threaded Python. When building
+ *        against a GIL-enabled Python, this is a no-op.
+ * 
+ *  @warning CriticalSection gives weaker guarantees than a regular mutex. Whenever the thread
+ *           detaches its `PyThreadState`, all its active critical sections are suspended and
+ *           their locks are released. That happens with DetachThreadState, but also when the
+ *           thread blocks inside the Python C-API, which includes calls back into Python code.
+ *           The locks are reacquired when the thread state is reattached. Other threads may
+ *           modify the object in the meantime, so don't assume its state is unchanged across
+ *           such calls.
+ * 
+ *  @warning This is a specialists' tool that relies on `PyThreadState` being attached. *DO NOT* 
+ *           use it to prevent race conditions in your C++ functions, methods or wrappers called
+ *           by lass::python, as `PyThreadState` is normally detached.
+ * 
+ *  ### Nesting Multiple CriticalSection Scopes
+ *
+ *  It's safe to nest CriticalSection scopes, even on the same object. But you can't use nesting to
+ *  lock two objects at once: if the inner lock is contended, beginning the inner critical section
+ *  suspends the outer one; use CriticalSection with two arguments instead.
+ * 
+ *  @ingroup PythonThreadState
+ */
+class CriticalSection: public util::NonCopyable
+{
+public:
+	/** Begin a critical section on a single object
+	 * 
+	 *  On free-threaded Python builds, this blocks until the per-object mutex of @a obj is
+	 *  acquired. On GIL-enabled builds, this is a no-op.
+	 * 
+	 *  @param obj Python object to lock (must not be `nullptr`)
+	 * 
+	 *  @pre A `PyThreadState` is currently attached to the thread (see EnsureThreadState).
+	 * 
+	 *  @post On free-threaded builds, the current thread holds the per-object mutex of @a obj,
+	 *        *unless* the critical section is suspended (see warning on CriticalSection).
+	 */
+	explicit CriticalSection([[maybe_unused]] const PyObject* obj):
+		CriticalSection(obj, obj)
+	{
+	}
+
+	/** Begin a critical section on two objects
+	 * 
+	 *  On free-threaded Python builds, this blocks until the per-object mutex of both @a obj1 
+	 *  and @a obj2 is acquired. On GIL-enabled builds, this is a no-op.
+	 * 
+	 *  @param obj1 Python object to lock (must not be `nullptr`)
+	 *  @param obj2 Python object to lock (may be a `nullptr`, and may be the same as @a obj1)
+	 * 
+	 *  @pre A `PyThreadState` is currently attached to the thread (see EnsureThreadState).
+	 * 
+	 *  @post On free-threaded builds, the current thread holds the per-object mutex of @a obj1,
+	 *        and @a obj2 (if not `nullptr`) *unless* the critical section is suspended (see warning
+	 *        on CriticalSection).
+	 */
+	CriticalSection([[maybe_unused]] const PyObject* obj1, [[maybe_unused]] const PyObject* obj2)
+	{
+#ifdef Py_GIL_DISABLED
+		PyCriticalSection2_Begin(&cs_, const_cast<PyObject*>(obj1), const_cast<PyObject*>(obj2 ? obj2 : obj1));
+#endif
+	}
+
+	/** End the critical section and release the lock on the object
+	 * 
+	 *  If an outer critical section was suspended, it's resumed and its lock is reacquired.
+	 * 
+	 *  @pre A `PyThreadState` is attached to the current thread, which is the same thread that
+	 *       began the critical section.
+	 */
+	~CriticalSection()
+	{
+#ifdef Py_GIL_DISABLED
+		PyCriticalSection2_End(&cs_);
+#endif
+	}
+
+private:
+#ifdef Py_GIL_DISABLED
+	PyCriticalSection2 cs_;
+#endif
+};
+
+
+
 /** Deprecated alias for EnsureThreadState.
  *
  *  @deprecated Use EnsureThreadState instead.

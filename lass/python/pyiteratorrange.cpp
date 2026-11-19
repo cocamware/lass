@@ -80,6 +80,7 @@ namespace python
 		}
 		try
 		{
+			CriticalSection cs(self, self->owner_.get());
 			return self->pimpl_->iterNext(); 
 		}
 		LASS_PYTHON_CATCH_AND_RETURN_EX(nullptr);

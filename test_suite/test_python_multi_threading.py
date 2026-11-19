@@ -37,12 +37,15 @@
 
 from __future__ import annotations
 
+import ast
 import gc
+import random
 import sys
 import sysconfig
 import threading
+import typing
 import unittest
-from collections.abc import Callable
+from collections.abc import Callable, MutableMapping, MutableSequence
 
 import embedding
 
@@ -80,6 +83,12 @@ def runInThreads(func: Callable[[int], None], numThreads: int = NUM_THREADS) -> 
         t.join()
     if errors:
         raise errors[0]
+
+
+def randRange(n: int) -> tuple[int, int]:
+    a = random.randint(0, n)
+    b = random.randint(0, n)
+    return (a, b) if a < b else (b, a)
 
 
 class TestGIL(unittest.TestCase):
@@ -203,6 +212,211 @@ class TestShadowObjectChurn(unittest.TestCase):
             )
         wrappers = []
         self.assertEqual(getRefCount(embedding.Eggs), refsEggsType)
+
+
+class TestSequence(unittest.TestCase):
+    def _testAppendAndPop(self, seq: MutableSequence[float]) -> None:
+        popped: list[float] = []
+        numProducers = NUM_THREADS // 2
+        isProducing = [True] * numProducers
+        size = 1000
+
+        def func(index: int) -> None:
+            isProducer = index < numProducers
+            if isProducer:
+                try:
+                    for i in range(size):
+                        seq.append(i)
+                finally:
+                    isProducing.pop()
+            else:
+                while isProducing or seq:
+                    try:
+                        popped.append(seq.pop())
+                    except IndexError:
+                        pass
+
+        runInThreads(func)
+        self.assertEqual(len(popped), size * numProducers)
+        popped.sort()
+        for i in range(size):
+            chunk = popped[i * numProducers : (i + 1) * numProducers]
+            self.assertEqual(len(chunk), numProducers)
+            self.assertTrue(all(x == i for x in chunk))
+
+    def _testSlicesAndThings(
+        self, seq: MutableSequence[float], *, isList: bool
+    ) -> None:
+        numProducers = NUM_THREADS - 4
+        assert numProducers >= 1
+        isProducing = [True] * numProducers
+        size = 100
+        n = 1000
+
+        def func(index: int) -> None:
+            if index == 0:  # slice getter
+                while isProducing:
+                    a, b = randRange(size)
+                    s = seq[a:b]
+                    self.assertEqual(s, list(range(a, b)))
+            elif index == 1:  # repr
+                while isProducing:
+                    s = ast.literal_eval(repr(seq))
+                    self.assertEqual(s, list(range(size)))
+            elif index == 2:  # contains
+                while isProducing:
+                    i = random.randint(-size, size - 1)
+                    self.assertEqual(i in seq, i >= 0)
+            elif index == 3:  # iterating
+                while isProducing:
+                    try:
+                        count = 0
+                        for i, x in enumerate(seq):
+                            self.assertEqual(i, x)
+                            count += 1
+                        self.assertEqual(count, size)
+                    except RuntimeError:  # this is expected for std::list
+                        if not isList:
+                            raise
+            else:
+                # slice setter
+                # the end result is always seq == range(100) but internally seq[a:b]
+                # is first removed and then inserted again
+                try:
+                    for i in range(n):
+                        a, b = randRange(size)
+                        seq[a:b] = range(a, b)
+                finally:
+                    isProducing.pop()
+
+        seq[:] = range(size)
+        runInThreads(func)
+
+    def testWritableVector(self) -> None:
+        bar = embedding.Bar()
+        seq = bar.writeableVector
+        assert isinstance(seq, MutableSequence)
+        self._testAppendAndPop(seq)
+        self._testSlicesAndThings(seq, isList=False)
+
+    def testWritableList(self) -> None:
+        bar = embedding.Bar()
+        seq = bar.writeableList
+        assert isinstance(seq, MutableSequence)
+        self._testAppendAndPop(seq)
+        self._testSlicesAndThings(seq, isList=True)
+
+    def testTwoContainers(self) -> None:
+        n = 3
+
+        def func(index: int) -> None:
+            a = typing.cast(MutableSequence[float], seq1)
+            b = typing.cast(MutableSequence[float], seq2)
+            idx = index % 4
+            if idx == 0:
+                for _ in range(n):
+                    a += b
+            elif idx == 2:
+                for _ in range(n):
+                    b += a
+            elif idx == 3:
+                for _ in range(n):
+                    a[:0] = b
+            else:
+                for _ in range(n):
+                    b[:0] = a
+
+        for _ in range(30):
+            bar1 = embedding.Bar()
+            seq1 = bar1.writeableVector
+            assert isinstance(seq1, MutableSequence)
+            seq1[:] = [42, 43]
+            bar2 = embedding.Bar()
+            seq2 = bar2.writeableVector
+            assert isinstance(seq2, MutableSequence)
+            seq2[:] = [10, 11, 12]
+
+            runInThreads(func)
+
+            for seq in (seq1, seq2):
+                it = iter(seq)
+                for x in it:
+                    if x == 42:
+                        self.assertEqual(next(it), 43)
+                    elif x == 10:
+                        self.assertEqual(next(it), 11)
+                        self.assertEqual(next(it), 12)
+                    else:
+                        self.fail(f"unexpected value {x}")
+
+
+class TestMap(unittest.TestCase):
+    def _testMap(self, mapping: MutableMapping[str, str]) -> None:
+        n = 100
+
+        def func(index: int) -> None:
+            for _ in range(5):
+                for i in range(n):
+                    x = f"{i}:{index}"
+                    mapping[x] = x
+                for i in range(n):
+                    x = f"{i}:{index}"
+                    assert mapping[x] == x
+                try:
+                    for k, v in mapping.items():
+                        assert k == v
+                except RuntimeError:
+                    pass  # this is expected to happen
+                for i in range(n):
+                    x = f"{i}:{index}"
+                    del mapping[x]
+
+        mapping.clear()
+        runInThreads(func)
+        self.assertFalse(mapping)
+
+    def testMap(self) -> None:
+        bar = embedding.Bar()
+        mapping = bar.writeableMap
+        assert isinstance(mapping, MutableMapping)
+        self._testMap(mapping)
+
+    def testVectorMap(self) -> None:
+        bar = embedding.Bar()
+        mapping = bar.writeableVectorMap
+        assert isinstance(mapping, MutableMapping)
+        self._testMap(mapping)
+
+
+class TestMultiCallback(unittest.TestCase):
+    def testMultiCallback(self) -> None:
+        a = embedding.TestCallback()
+        cb = a.callback1
+        cb.reset()  # type: ignore[attr-defined]
+
+        seen: list[list[int]] = [[] for _ in range(NUM_THREADS)]
+        isProducing = [True]
+
+        def func(index: int) -> None:
+            if index == 0:
+                try:
+                    for i in range(N):
+                        cb.add(lambda x, i=i: seen[x].append(i))  # type: ignore[attr-defined]
+                finally:
+                    isProducing.pop()
+            elif index == 1:
+                while isProducing:
+                    cb.reset()  # type: ignore[attr-defined]
+            else:
+                while isProducing:
+                    cb(index)
+                    if s := seen[index]:
+                        self.assertTrue(
+                            all(x == s[0] + i for i, x in enumerate(s[1:], start=1))
+                        )
+                        s[:] = []
+
+        runInThreads(func)
 
 
 test = unittest.defaultTestLoader.loadTestsFromModule(sys.modules[__name__])

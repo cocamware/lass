@@ -63,6 +63,7 @@ struct PyExportTraits<lass::util::MultiCallback0>
 	{
 		if (obj->ob_type == MultiCallback::_lassPyClassDef.type())
 		{
+			CriticalSection cs(obj);
 			lass::util::SharedPtr<TCallback>* almost = static_cast<lass::util::SharedPtr<TCallback>*>(static_cast<MultiCallback*>(obj)->raw(false));
 			callback = *almost->get();
 			return 0;
@@ -100,6 +101,7 @@ struct PyExportTraits<lass::util::MultiCallback$x< $(P$x)$ > >
 	{
 		if (obj->ob_type == MultiCallback::_lassPyClassDef.type())
 		{
+			CriticalSection cs(obj);
 			lass::util::SharedPtr<TCallback>* almost = static_cast<lass::util::SharedPtr<TCallback>*>(static_cast<MultiCallback*>(obj)->raw(false));
 			callback = *almost->get();
 			return 0;

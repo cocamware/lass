@@ -200,6 +200,7 @@ namespace impl
 
 		static int getObject(PyObject* self, TConstCppClassPtr& forCalling)
 		{
+			CriticalSection cs(self);
 			const auto& live = *static_cast<lass::util::SharedPtr<TCallback>*>(static_cast<MultiCallback*>(self)->raw(false));
 			forCalling = TConstCppClassPtr(new TCallback(*live));
 			return 0;

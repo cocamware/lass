@@ -119,17 +119,17 @@ const std::string MultiCallbackImplBase::repr() const
 	
 	void MultiCallback::reset()
 	{
+		EnsureThreadState ts;
+		CriticalSection cs(this);
 		pimpl_->reset();
 	}
 
 	void MultiCallback::call(const python::TPyObjPtr& args)
 	{
-		EnsureThreadState ts;
 		pimpl_->call(args,this);
 	}
 	PyObject* MultiCallback::callVar(PyObject* args) 
 	{ 
-		EnsureThreadState ts;
 		try
 		{
 			call(python::fromNakedToSharedPtrCast<PyObject>(args));
@@ -148,11 +148,13 @@ const std::string MultiCallbackImplBase::repr() const
 
 	Py_ssize_t MultiCallback::length( PyObject* self)
 	{
+		CriticalSection cs(self);
 		return static_cast<MultiCallback*>(self)->pimpl_->length();
 	}
 	void MultiCallback::add(const python::TPyObjPtr& args)
 	{
 		EnsureThreadState ts;
+		CriticalSection cs(this);
 		pimpl_->add(args);
 	}
 	PyObject* MultiCallback::addVar(PyObject* args)

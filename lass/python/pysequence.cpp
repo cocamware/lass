@@ -96,12 +96,14 @@ namespace impl
 	const TSequencePtr Sequence::copy() const
 	{
 		EnsureThreadState ts;
+		CriticalSection cs(this);
 		Sequence::TPimpl pimpl = pimpl_->copy();
 		return TSequencePtr(new Sequence(std::move(pimpl)));
 	}
 	void Sequence::clear()
 	{
 		EnsureThreadState ts;
+		CriticalSection cs(this);
 		if (!pimpl_->clear())
 		{
 			impl::fetchAndThrowPythonException(LASS_PRETTY_FUNCTION);
@@ -110,6 +112,7 @@ namespace impl
 	void Sequence::reserve(Py_ssize_t n)
 	{
 		EnsureThreadState ts;
+		CriticalSection cs(this);
 		if (!pimpl_->reserve(n))
 		{
 			impl::fetchAndThrowPythonException(LASS_PRETTY_FUNCTION);
@@ -118,6 +121,7 @@ namespace impl
 	void Sequence::append(const TPyObjPtr& obj)
 	{
 		EnsureThreadState ts;
+		CriticalSection cs(this);
 		if (!pimpl_->append(obj))
 		{
 			impl::fetchAndThrowPythonException(LASS_PRETTY_FUNCTION);
@@ -126,6 +130,7 @@ namespace impl
 	const TPyObjPtr Sequence::pop(Py_ssize_t i)
 	{
 		EnsureThreadState ts;
+		CriticalSection cs(this);
 		TPyObjPtr popped(pimpl_->item(i));
 		if (!pimpl_->pop(i))
 		{
@@ -136,6 +141,7 @@ namespace impl
 	const TPyObjPtr Sequence::pop_back()
 	{
 		EnsureThreadState ts;
+		CriticalSection cs(this);
 		return pop(pimpl_->length() - 1);
 	}
 
@@ -151,22 +157,26 @@ namespace impl
 	std::string Sequence::repr() const
 	{
 		EnsureThreadState ts;
+		CriticalSection cs(this);
 		return pimpl_->repr();
 	}
 
 	const TPyObjPtr Sequence::asList() const
 	{
 		EnsureThreadState ts;
+		CriticalSection cs(this);
 		return pimpl_->asNative();
 	}
 	const TPyObjPtr Sequence::iter() const
 	{
 		EnsureThreadState ts;
+		CriticalSection cs(this);
 		return TPyObjPtr(pimpl_->items());
 	}
 
 	Py_ssize_t Sequence::length(PyObject* self)
 	{
+		CriticalSection cs(self);
 		return static_cast<Sequence*>(self)->pimpl_->length();
 	}
 	PyObject* Sequence::concat(PyObject* self, PyObject* other)
@@ -181,18 +191,22 @@ namespace impl
 	}
 	PyObject* Sequence::item(PyObject* self, Py_ssize_t i)
 	{
+		CriticalSection cs(self);
 		return static_cast<Sequence*>(self)->pimpl_->item(i);
 	}
 	int Sequence::assItem(PyObject* self, Py_ssize_t i, PyObject* obj)
 	{
+		CriticalSection cs(self);
 		return static_cast<Sequence*>(self)->pimpl_->assItem(i, obj);
 	}
 	int Sequence::contains(PyObject* self, PyObject* obj)
 	{
+		CriticalSection cs(self);
 		return static_cast<Sequence*>(self)->pimpl_->contains(obj);
 	}
 	PyObject* Sequence::inplaceConcat(PyObject* self, PyObject* other)
 	{
+		CriticalSection cs(self, other);
 		if (!static_cast<Sequence*>(self)->pimpl_->inplaceConcat(other))
 		{
 			return 0;
@@ -202,6 +216,7 @@ namespace impl
 	}
 	PyObject* Sequence::inplaceRepeat(PyObject* self, Py_ssize_t n)
 	{
+		CriticalSection cs(self);
 		if (!static_cast<Sequence*>(self)->pimpl_->inplaceRepeat(n))
 		{
 			return 0;
@@ -219,6 +234,7 @@ namespace impl
 			{
 				return nullptr;
 			}
+			CriticalSection cs(self);
 			return pimpl.slice(slice);
 		}
 		Py_ssize_t i;
@@ -226,6 +242,7 @@ namespace impl
 		{
 			return nullptr;
 		}
+		CriticalSection cs(self);
 		if (!adjustIndexEx(&i, pimpl.length()))
 		{
 			return nullptr;
@@ -246,6 +263,7 @@ namespace impl
 			{
 				return -1;
 			}
+			CriticalSection cs(self, value);
 			return pimpl.assSlice(slice, value);
 		}
 		Py_ssize_t i;
@@ -253,6 +271,7 @@ namespace impl
 		{
 			return -1;
 		}
+		CriticalSection cs(self);
 		if (!adjustIndexEx(&i, pimpl.length()))
 		{
 			return -1;

@@ -90,30 +90,35 @@ namespace impl
 	std::string Map::repr() const
 	{
 		EnsureThreadState ts;
+		CriticalSection cs(this);
 		return pimpl_->repr();
 	}
 	
 	const TPyObjPtr Map::keys() const
 	{
 		EnsureThreadState ts;
+		CriticalSection cs(this);
 		return TPyObjPtr(pimpl_->keys());
 	}
 
 	const TPyObjPtr Map::values() const
 	{
 		EnsureThreadState ts;
+		CriticalSection cs(this);
 		return TPyObjPtr(pimpl_->values());
 	}
 
 	const TPyObjPtr Map::items() const
 	{
 		EnsureThreadState ts;
+		CriticalSection cs(this);
 		return TPyObjPtr(pimpl_->items());
 	}
 
 	const TPyObjPtr Map::get(const TPyObjPtr& key, const TPyObjPtr& defaultValue) const
 	{
 		EnsureThreadState ts;
+		CriticalSection cs(this);
 		TPyObjPtr result(pimpl_->subscript(key.get()));
 		if (!result && PyErr_ExceptionMatches(PyExc_KeyError))
 		{
@@ -126,12 +131,13 @@ namespace impl
 	const TPyObjPtr Map::getOrNone(const TPyObjPtr& key) const
 	{
 		EnsureThreadState ts;
-		return get(key, fromNakedToSharedPtrCast<PyObject>(Py_None));
+		return get(key, fromNakedToSharedPtrCast<PyObject>(Py_None)); // takes the CriticalSection
 	}
 
 	const TMapPtr Map::copy() const
 	{
 		EnsureThreadState ts;
+		CriticalSection cs(this);
 		TPimpl pimpl = pimpl_->copy();
 		return TMapPtr(new Map(std::move(pimpl)));
 	}
@@ -139,12 +145,14 @@ namespace impl
 	const TPyObjPtr Map::asDict() const
 	{
 		EnsureThreadState ts;
+		CriticalSection cs(this);
 		return pimpl_->asNative();
 	}
 
 	void Map::clear()
 	{
 		EnsureThreadState ts;
+		CriticalSection cs(this);
 		if (!pimpl_->clear())
 		{
 			impl::fetchAndThrowPythonException(LASS_PRETTY_FUNCTION);
@@ -162,16 +170,19 @@ namespace impl
 
 	Py_ssize_t Map::length( PyObject* self)
 	{
+		CriticalSection cs(self);
 		return static_cast<Map*>(self)->pimpl_->length();
 	}
 
 	PyObject* Map::subscript( PyObject* self, PyObject* key)
 	{
+		CriticalSection cs(self);
 		return static_cast<Map*>(self)->pimpl_->subscript(key);
 	}
 
 	int Map::assSubscript( PyObject* self, PyObject* key, PyObject* value)
 	{
+		CriticalSection cs(self);
 		return static_cast<Map*>(self)->pimpl_->assSubscript(key, value);
 	}
 }
