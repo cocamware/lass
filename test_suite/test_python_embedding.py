@@ -41,6 +41,7 @@ import cmath
 import datetime
 import enum
 import errno
+import gc
 import inspect
 import io
 import math
@@ -2263,6 +2264,20 @@ class TestSlice(unittest.TestCase):
             embedding.testSlice(slice(1.5, None), 10)
         with self.assertRaises(TypeError):
             embedding.testSlice((0, 10, 1), 10)  # type: ignore[arg-type]
+
+
+class TestRefCount(unittest.TestCase):
+    def testTypeRefCounts(self) -> None:
+        gc.collect()  # merge per-thread type refcounts on free-threaded builds
+        refsBarType = sys.getrefcount(embedding.Bar)
+        lotsOfBars = [embedding.Bar() for _ in range(1000)]
+        gc.collect()
+        refsBarType2 = sys.getrefcount(embedding.Bar)
+        del lotsOfBars
+        gc.collect()
+        refsBarType3 = sys.getrefcount(embedding.Bar)
+        self.assertEqual(refsBarType2, refsBarType + 1000)
+        self.assertEqual(refsBarType3, refsBarType)
 
 
 test = unittest.defaultTestLoader.loadTestsFromModule(sys.modules[__name__])

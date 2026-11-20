@@ -101,6 +101,11 @@ PyObjectPlus::~PyObjectPlus()
 	{
 		std::cerr << "[LASS RUN MSG] DANGLING REFERENCE to lass::python::PyObjectPlus" << std::endl;
 	}
+	if (ob_type && Py_IsInitialized())
+	{
+		EnsureThreadState ts;
+		Py_DECREF(ob_type);
+	}
 };
 
 PyObjectPlus::PyObjectPlus(const PyObjectPlus& other)
