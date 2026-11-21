@@ -23,7 +23,7 @@
  *	The Original Developer is the Initial Developer.
  *	
  *	All portions of the code written by the Initial Developer are:
- *	Copyright (C) 2004-2011 the Initial Developer.
+ *	Copyright (C) 2004-2026 the Initial Developer.
  *	All Rights Reserved.
  *	
  *	Contributor(s):
@@ -62,6 +62,8 @@ LASS_PYTHON_DLL TPyObjPtr LASS_CALL evaluate(const char* code);
 
 LASS_PYTHON_DLL void LASS_CALL putenv(const std::string& key, const std::string& value);
 LASS_PYTHON_DLL void LASS_CALL putenv(const char* key, const char* value);
+
+LASS_PYTHON_DLL unsigned long LASS_CALL runtimeVersion();
 
 }
 }

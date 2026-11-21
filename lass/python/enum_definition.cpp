@@ -23,7 +23,7 @@
  *	The Original Developer is the Initial Developer.
  *	
  *	All portions of the code written by the Initial Developer are:
- *	Copyright (C) 2022-2025 the Initial Developer.
+ *	Copyright (C) 2022-2026 the Initial Developer.
  *	All Rights Reserved.
  *	
  *	Contributor(s):
@@ -43,6 +43,7 @@
 #include "enum_definition.h"
 #include "pyobject_ptr.h"
 #include "py_tuple.h"
+#include "utilities.h"
 #include "../stde/extended_cstring.h"
 
 namespace lass
@@ -93,21 +94,22 @@ namespace lass
 				}
 				TPyObjPtr type{ PyObject_Call(intEnumType.get(), args.get(), kwargs.get()) };
 
-#if PY_VERSION_HEX < 0x030b0000 // < 3.11
-				if (!type)
+				if (runtimeVersion() < 0x030b0000) // < 3.11
 				{
-					return TPyObjPtr();
-				}
+					if (!type)
+					{
+						return TPyObjPtr();
+					}
 
-				// set it's __str__ method to int.__repr__, to mimic 3.11 IntEnum behavior.
-				// Not int.__str__ because that is object.__str__, which resolves back to enum.__repr__
-				PyObject* intType = reinterpret_cast<PyObject*>(&PyLong_Type);
-				TPyObjPtr intRepr{ PyObject_GetAttrString(intType, "__repr__") };
-				if (!intRepr || PyObject_SetAttrString(type.get(), "__str__", intRepr.get()) != 0)
-				{
-					return TPyObjPtr();
+					// set it's __str__ method to int.__repr__, to mimic 3.11 IntEnum behavior.
+					// Not int.__str__ because that is object.__str__, which resolves back to enum.__repr__
+					PyObject* intType = reinterpret_cast<PyObject*>(&PyLong_Type);
+					TPyObjPtr intRepr{ PyObject_GetAttrString(intType, "__repr__") };
+					if (!intRepr || PyObject_SetAttrString(type.get(), "__str__", intRepr.get()) != 0)
+					{
+						return TPyObjPtr();
+					}
 				}
-#endif
 
 				return type;
 			}
@@ -119,81 +121,87 @@ namespace lass
 
 			TPyObjPtr makeIntFlagType(const char* name, TPyObjPtr&& enumerators, TPyObjPtr&& kwargs, FlagBoundary boundary)
 			{
-#if PY_VERSION_HEX < 0x030b0000 // < 3.11
-				if (boundary != FlagBoundary::Keep)
+				if (runtimeVersion() < 0x030b0000) // < 3.11
 				{
-					PyErr_SetString(PyExc_ValueError, "FlagBoundary other than KEEP is only supported on Python 3.11 and later");
-					return TPyObjPtr();
+					if (boundary != FlagBoundary::Keep)
+					{
+						PyErr_SetString(PyExc_ValueError, "FlagBoundary other than KEEP is only supported on Python 3.11 and later");
+						return TPyObjPtr();
+					}
 				}
-#else
-				using TInt = std::underlying_type<FlagBoundary>::type;
-				constexpr TInt numBoundaries = 3;
-				const char* boundaries[numBoundaries] = { "KEEP", "STRICT", "CONFORM" };
-				LASS_ENFORCE(static_cast<TInt>(boundary) >= 0 && static_cast<TInt>(boundary) < numBoundaries);
-				const char* boundariesStr = boundaries[static_cast<TInt>(boundary)];
-				TPyObjPtr enumMod(PY_ENFORCE_POINTER(PyImport_ImportModule("enum")));
-				if (!enumMod)
+				else
 				{
-					return TPyObjPtr();
+					using TInt = std::underlying_type<FlagBoundary>::type;
+					constexpr TInt numBoundaries = 3;
+					const char* boundaries[numBoundaries] = { "KEEP", "STRICT", "CONFORM" };
+					LASS_ENFORCE(static_cast<TInt>(boundary) >= 0 && static_cast<TInt>(boundary) < numBoundaries);
+					const char* boundariesStr = boundaries[static_cast<TInt>(boundary)];
+					TPyObjPtr enumMod(PY_ENFORCE_POINTER(PyImport_ImportModule("enum")));
+					if (!enumMod)
+					{
+						return TPyObjPtr();
+					}
+					TPyObjPtr boundaryObj(PY_ENFORCE_POINTER(PyObject_GetAttrString(enumMod.get(), boundariesStr)));
+					if (!boundaryObj)
+					{
+						return TPyObjPtr();
+					}
+					if (PyDict_SetItemString(kwargs.get(), "boundary", boundaryObj.get()) != 0)
+					{
+						return TPyObjPtr();
+					}
 				}
-				TPyObjPtr boundaryObj(PY_ENFORCE_POINTER(PyObject_GetAttrString(enumMod.get(), boundariesStr)));
-				if (!boundaryObj)
-				{
-					return TPyObjPtr();
-				}
-				if (PyDict_SetItemString(kwargs.get(), "boundary", boundaryObj.get()) != 0)
-				{
-					return TPyObjPtr();
-				}
-#endif
 				return makeIntEnumTypeImpl("IntFlag", name, std::move(enumerators), std::move(kwargs));
 			}
 
 			TPyObjPtr makeStrEnumType(const char* name, TPyObjPtr&& enumerators, TPyObjPtr&& kwargs)
 			{
-#if PY_VERSION_HEX < 0x030b0000 // < 3.11
-				// mix in str type, so that they also behave like strings ...
-				PyObject* strType = reinterpret_cast<PyObject*>(&PyUnicode_Type);
-				if (PyDict_SetItemString(kwargs.get(), "type", strType) != 0)
+				if (runtimeVersion() < 0x030b0000) // < 3.11
 				{
-					return TPyObjPtr();
-				}
+					// mix in str type, so that they also behave like strings ...
+					PyObject* strType = reinterpret_cast<PyObject*>(&PyUnicode_Type);
+					if (PyDict_SetItemString(kwargs.get(), "type", strType) != 0)
+					{
+						return TPyObjPtr();
+					}
 
-				// build it as a normal Enum
-				TPyObjPtr type = makeEnumType(name, std::move(enumerators), std::move(kwargs));
-				if (!type)
-				{
-					return TPyObjPtr();
-				}
+					// build it as a normal Enum
+					TPyObjPtr type = makeEnumType(name, std::move(enumerators), std::move(kwargs));
+					if (!type)
+					{
+						return TPyObjPtr();
+					}
 
-				// set it's __str__ method to str.__str__, to mimic 3.11 StrEnum behavior.
-				TPyObjPtr strStr{ PyObject_GetAttrString(strType, "__str__") };
-				if (!strStr || PyObject_SetAttrString(type.get(), "__str__", strStr.get()) != 0)
-				{
-					return TPyObjPtr();
-				}
+					// set it's __str__ method to str.__str__, to mimic 3.11 StrEnum behavior.
+					TPyObjPtr strStr{ PyObject_GetAttrString(strType, "__str__") };
+					if (!strStr || PyObject_SetAttrString(type.get(), "__str__", strStr.get()) != 0)
+					{
+						return TPyObjPtr();
+					}
 
-				return type;
-#else
-				TPyObjPtr enumMod(PY_ENFORCE_POINTER(PyImport_ImportModule("enum")));
-				if (!enumMod)
-				{
-					return TPyObjPtr();
+					return type;
 				}
-				TPyObjPtr strEnumType(PY_ENFORCE_POINTER(PyObject_GetAttrString(enumMod.get(), "StrEnum")));
-				if (!strEnumType)
+				else
 				{
-					return TPyObjPtr();
-				}
+					TPyObjPtr enumMod(PY_ENFORCE_POINTER(PyImport_ImportModule("enum")));
+					if (!enumMod)
+					{
+						return TPyObjPtr();
+					}
+					TPyObjPtr strEnumType(PY_ENFORCE_POINTER(PyObject_GetAttrString(enumMod.get(), "StrEnum")));
+					if (!strEnumType)
+					{
+						return TPyObjPtr();
+					}
 
-				TPyObjPtr args = makeTuple(name, std::move(enumerators));
-				if (!args)
-				{
-					return TPyObjPtr();
+					TPyObjPtr args = makeTuple(name, std::move(enumerators));
+					if (!args)
+					{
+						return TPyObjPtr();
+					}
+					TPyObjPtr type{ PyObject_Call(strEnumType.get(), args.get(), kwargs.get()) };
+					return type;
 				}
-				TPyObjPtr type{ PyObject_Call(strEnumType.get(), args.get(), kwargs.get()) };
-				return type;
-#endif
 			}
 		}
 

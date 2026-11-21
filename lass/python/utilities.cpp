@@ -45,6 +45,8 @@
 #include "exception.h"
 #include "pyobject_plus.h"
 
+#include <cstdio>
+
 namespace lass
 {
 namespace python
@@ -151,6 +153,47 @@ void putenv(const char* key, const char* value)
 	PY_ENFORCE_ZERO(PyMapping_SetItemString(os_environ, const_cast<char*>(key), item.get()));
 }
 
+
+/** Return the runtime Python interpreter version
+ * 
+ *  It's encoded in a single integer, just like `PY_VERSION_HEX` and `Py_Version`.
+ * 
+ *  @note When building for Python 3.10 (or Stable ABI 3.10), this will only encode the major and minor version of the
+ *        runtime interpreter. The lower 16 bits will be blank. But that is still sufficient to compare it to versions
+ *        like `0x030b0000`
+ * 
+ *  @par Example
+ *  ```cpp
+ *  if (lass::python::runtimeVersion() < 0x030b0000) // < 3.11
+ *  {
+ *      if (boundary != FlagBoundary::Keep)
+ *      {
+ *          PyErr_SetString(PyExc_ValueError, "FlagBoundary other than KEEP is only supported on Python 3.11 and later");
+ *          return TPyObjPtr();
+ *      }
+ *  }
+ *  ```
+ *
+ *  @ingroup Python
+ */
+unsigned long runtimeVersion()
+{
+#if (PY_VERSION_HEX < 0x030b0000) || (defined(LASS_PY_LIMITED_API) && LASS_PY_LIMITED_API+0 < 0x030b0000) // < 3.11
+	static const unsigned long version = []() {
+		unsigned long major = 0;
+		unsigned long minor = 0;
+#	if LASS_PLATFORM_TYPE == LASS_PLATFORM_TYPE_WIN32
+		::sscanf_s(Py_GetVersion(), "%lu.%lu", &major, &minor);
+#	else
+		std::sscanf(Py_GetVersion(), "%lu.%lu", &major, &minor);
+#	endif
+		return ((major & 0xff) << 24) | ((minor & 0xff) << 16);
+	}();
+	return version;
+#else
+	return Py_Version;
+#endif
+}
 
 }
 }

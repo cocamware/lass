@@ -1568,6 +1568,15 @@ class TestStdSharedObject(unittest.TestCase):
         self.assertEqual(StdSharedObject.deleted(), 2)
 
 
+class TestRuntimeVersion(unittest.TestCase):
+    def testRuntimeVersion(self) -> None:
+        ver = embedding.runtimeVersion()
+        if ver & 0xFFFF == 0:
+            self.assertEqual(ver, sys.hexversion & 0xFFFF0000)
+        else:
+            self.assertEqual(ver, sys.hexversion)
+
+
 class TestEnum(unittest.TestCase):
     def testIntEnum(self) -> None:
         Color = embedding.Color
@@ -1602,6 +1611,8 @@ class TestEnum(unittest.TestCase):
         Shape = embedding.Bar.Shape
         self.assertIsInstance(Shape.CIRCLE, Shape)
         self.assertIsInstance(Shape.CIRCLE, str)
+        if sys.version_info >= (3, 11):
+            self.assertIsInstance(Shape.CIRCLE, enum.StrEnum)
         self.assertEqual(Shape.CIRCLE.value, "circle")
         self.assertEqual(Shape.SQUARE.value, "square")
         self.assertEqual(Shape.TRIANGLE.value, "triangle")
@@ -1727,6 +1738,31 @@ class TestEnum(unittest.TestCase):
             _ = embedding.orderBreakfast(1234)  # doesn't fit in C++ enum
         with self.assertRaises(TypeError):
             _ = embedding.orderBreakfast("bacon")  # type: ignore[arg-type]
+
+    @unittest.skipIf(sys.version_info < (3, 11), "FlagBoundary.STRICT requires 3.11+")
+    def testStrictIntFlag(self) -> None:
+        if sys.version_info >= (3, 11):  # for mypy
+            StrictFlag = embedding.StrictFlag
+            self.assertIsInstance(StrictFlag.A, StrictFlag)
+            self.assertIsInstance(StrictFlag.A, int)
+            self.assertEqual(StrictFlag.A, 1)
+            self.assertEqual(StrictFlag.B, 2)
+            self.assertEqual(StrictFlag.C, 4)
+            self.assertEqual(StrictFlag.AB, 3)
+            self.assertEqual(StrictFlag(0), 0)
+            self.assertIs(StrictFlag.AB, StrictFlag.A | StrictFlag.B)
+            self.assertIs(StrictFlag.A & StrictFlag.B, StrictFlag(0))
+            self.assertIs(embedding.testStrictFlag(StrictFlag.A, 0), StrictFlag.A)
+            self.assertIs(embedding.testStrictFlag(StrictFlag.A, 2), StrictFlag.AB)
+            self.assertIs(
+                embedding.testStrictFlag(StrictFlag.A, 4), StrictFlag.A | StrictFlag.C
+            )
+            with self.assertRaises(ValueError):
+                _ = StrictFlag(8)
+            with self.assertRaises(ValueError):
+                embedding.testStrictFlag(StrictFlag.A, 8)
+        else:
+            self.fail("we should not have been here ...")
 
     def testGenericEnum(self) -> None:
         Weekday = embedding.Weekday

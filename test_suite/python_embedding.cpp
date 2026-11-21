@@ -94,6 +94,14 @@ enum Breakfast: unsigned char
 	All = Egg | Bacon | Sausage | Spam
 };
 
+enum class StrictFlag
+{
+	A = 0x01,
+	B = 0x02,
+	C = 0x04,
+	AB = A | B,
+};
+
 enum Weekday
 {
 	Monday = 1,
@@ -457,6 +465,23 @@ lass::test::Breakfast orderBreakfast(lass::test::Breakfast breakFast)
 {
 	return static_cast<lass::test::Breakfast>(breakFast | lass::test::Breakfast::Spam);
 }
+
+#if PY_VERSION_HEX >= 0x030b0000 // >= 3.11
+
+PY_SHADOW_INT_FLAG(LASS_DLL_EXPORT, lass::test::StrictFlag)
+PY_DECLARE_INT_FLAG_EX(lass::test::StrictFlag)("StrictFlag", nullptr, lass::python::FlagBoundary::Strict, {
+	{ "A", lass::test::StrictFlag::A },
+	{ "B", lass::test::StrictFlag::B },
+	{ "C", lass::test::StrictFlag::C },
+	{ "AB", lass::test::StrictFlag::AB },
+	});
+
+lass::test::StrictFlag testStrictFlag(lass::test::StrictFlag flag, int mix)
+{
+	return  static_cast<lass::test::StrictFlag>(static_cast<int>(flag) | mix);
+}
+
+#endif
 
 using WeekdayPair = std::pair<int, std::string>;
 PY_SHADOW_ENUM(LASS_DLL_EXPORT, lass::test::Weekday, WeekdayPair)
@@ -956,6 +981,11 @@ PY_MODULE_FUNCTION_NAME( embedding, testColorOverload2, "testColorOverload" )
 PY_MODULE_ENUM( embedding, lass::test::Breakfast )
 PY_MODULE_FUNCTION(embedding, orderBreakfast )
 
+#if PY_VERSION_HEX >= 0x030b0000 // >= 3.11
+PY_MODULE_ENUM( embedding, lass::test::StrictFlag )
+PY_MODULE_FUNCTION(embedding, testStrictFlag )
+#endif
+
 PY_MODULE_ENUM( embedding, lass::test::Weekday )
 PY_MODULE_FUNCTION( embedding, nextDay )
 
@@ -1109,6 +1139,8 @@ std::pair<SomeEnum, bool> testSomeEnum(SomeEnum x)
 	return std::make_pair(x, x == ENUM_VALUE);
 }
 PY_MODULE_FUNCTION(embedding, testSomeEnum)
+
+PY_MODULE_FUNCTION_NAME(embedding, lass::python::runtimeVersion, "runtimeVersion")
 
 
 
