@@ -37,18 +37,49 @@
 
 from __future__ import annotations
 
+import gc
 import sys
 import sysconfig
 import threading
 import unittest
+from collections.abc import Callable
 
 import embedding
 
 NUM_THREADS = 8
+N = 10_000
+BATCH_SIZE = 200
 
 
 def isFreeThreadedBuild() -> bool:
     return bool(sysconfig.get_config_var("Py_GIL_DISABLED"))
+
+
+def getRefCount(obj: object) -> int:
+    gc.collect()  # merge per-thread type refcounts on free-threaded builds
+    return sys.getrefcount(obj)
+
+
+def runInThreads(func: Callable[[int], None], numThreads: int = NUM_THREADS) -> None:
+    barrier = threading.Barrier(numThreads)
+    errors: list[BaseException] = []
+
+    def wrapper(index: int) -> None:
+        try:
+            barrier.wait()  # maximize overlap
+            func(index)
+        except BaseException as err:  # noqa: BLE001
+            errors.append(err)
+
+    threads = [
+        threading.Thread(target=wrapper, args=(index,)) for index in range(numThreads)
+    ]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    if errors:
+        raise errors[0]
 
 
 class TestGIL(unittest.TestCase):
@@ -78,6 +109,52 @@ class TestCallbacksFromCpp(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             embedding.testFunctionMultiThreaded(func, NUM_THREADS, 100)
+
+
+class TestPyObjectPlusChurn(unittest.TestCase):
+    def testTypeRefCounts(self) -> None:
+        # each object references the Bar type, no references should leak
+
+        def func(_: int) -> None:
+            for i in range(N):
+                b = embedding.Bar()
+                b.myInt = i
+                del b
+
+        refsBarType = getRefCount(embedding.Bar)
+        runInThreads(func)
+        self.assertEqual(getRefCount(embedding.Bar), refsBarType)
+
+    def testHandoff(self) -> None:
+        # Make objects in batches and hand them off to another thread to destroy
+
+        slots: list[list[embedding.Bar] | None] = [None] * NUM_THREADS
+        destroyedElsewhere = [0] * NUM_THREADS
+        barrier = threading.Barrier(NUM_THREADS, timeout=30)
+
+        def func(index: int) -> None:
+            for _ in range(N // BATCH_SIZE):
+                # produce a batch for your neighbour
+                batch = [embedding.Bar() for _ in range(BATCH_SIZE)]
+                for i, b in enumerate(batch):
+                    b.myInt = i
+                slots[index] = batch
+                del batch
+                del b
+                barrier.wait()
+                # receive a batch from your neighbour
+                neighbour = (index + 1) % NUM_THREADS
+                other = slots[neighbour] or []
+                slots[neighbour] = None
+                self.assertTrue(all(b.myInt == i for i, b in enumerate(other)))
+                destroyedElsewhere[index] += len(other)
+                del other
+                barrier.wait()
+
+        refsBarType = getRefCount(embedding.Bar)
+        runInThreads(func)
+        self.assertTrue(all(d == N for d in destroyedElsewhere))
+        self.assertEqual(getRefCount(embedding.Bar), refsBarType)
 
 
 test = unittest.defaultTestLoader.loadTestsFromModule(sys.modules[__name__])

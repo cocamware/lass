@@ -46,6 +46,8 @@
 #include "python_common.h"
 #include "../meta/is_derived.h"
 
+#include <new>
+
 /** @ingroup Python
  *  Place as first line of your Pythonized class.    
  *
@@ -162,6 +164,15 @@ namespace lass
 
 			PyObjectPlus(); 
 			virtual ~PyObjectPlus();
+
+			static void* operator new(size_t size);
+			static void* operator new(size_t size, std::align_val_t alignment);
+			static void* operator new[](size_t size) = delete;
+			static void* operator new[](size_t size, std::align_val_t alignment) = delete;
+			static void operator delete(void* ptr, size_t size);
+			static void operator delete(void* ptr, size_t size, std::align_val_t alignment);
+			static void operator delete[](void* ptr, size_t size) = delete;
+			static void operator delete[](void* ptr, size_t size, std::align_val_t alignment) = delete;
 
 		protected:
 			PyObjectPlus(const PyObjectPlus& other);

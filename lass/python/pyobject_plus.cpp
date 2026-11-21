@@ -46,7 +46,14 @@
 #include "pyobject_plus.h"
 #include "py_tuple.h"
 #include "pyiteratorrange.h"
+
+#include <cstdint>
 #include <iostream>
+#include <limits>
+
+#if defined(Py_GIL_DISABLED) and !defined(LASS_USE_PYOBJECT_MALLOC)
+#	error "Free-threaded Python requires PyObject_Malloc to be used"
+#endif
 
 namespace
 {
@@ -69,6 +76,17 @@ namespace
 			self->ob_type = nullptr;
 		}
 	}
+
+#ifdef LASS_USE_PYOBJECT_MALLOC
+	// PyObject_Malloc aligns to 16 bytes on 64-bit platforms, and 8 bytes on 32-bit ones.
+	// Mirrors ALIGNMENT in CPython's Include/internal/pycore_obmalloc.h (pymalloc).
+	// Mimalloc and the system malloc fallback are at least as strict. But is _not_ a documented
+	// guarantee: a custom allocator installed with PyMem_SetAllocator break this assumption.
+	constexpr size_t pyObjectMallocAlignment = sizeof(void*) > 4 ? 16 : 8;
+	static_assert(__STDCPP_DEFAULT_NEW_ALIGNMENT__ <= pyObjectMallocAlignment,
+		"PyObject_Malloc doesn't provide the default new alignment on this platform");
+#endif
+
 }
 
 namespace lass
@@ -121,6 +139,90 @@ PyObjectPlus& PyObjectPlus::operator =([[maybe_unused]] const PyObjectPlus& iOth
 	LASS_ASSERT(!this->ob_type || this->ob_type == iOther.ob_type);
 	return *this;
 }
+
+void* PyObjectPlus::operator new(size_t size)
+{
+#ifdef LASS_USE_PYOBJECT_MALLOC
+	void* ptr = nullptr;
+	if (impl::EnsureThreadStateIfAlive ts; ts)
+	{
+		ptr = PyObject_Malloc(size);
+		LASS_ASSERT(reinterpret_cast<std::uintptr_t>(ptr) % __STDCPP_DEFAULT_NEW_ALIGNMENT__ == 0);
+	}
+	if (!ptr)
+	{
+		throw std::bad_alloc();
+	}
+	return ptr;
+#else
+	return ::operator new(size);
+#endif
+}
+
+void PyObjectPlus::operator delete(void* ptr, [[maybe_unused]] size_t size)
+{
+#ifdef LASS_USE_PYOBJECT_MALLOC
+	if (impl::EnsureThreadStateIfAlive ts; ts)
+	{
+		PyObject_Free(ptr);
+	}
+	// else the interpreter is gone, and we have to leak the memory
+#elif defined(__cpp_sized_deallocation)
+	::operator delete(ptr, size);
+#else
+	::operator delete(ptr);
+#endif
+}
+
+void* PyObjectPlus::operator new(size_t size, std::align_val_t alignment)
+{
+#ifdef LASS_USE_PYOBJECT_MALLOC
+	// we can't directly pass alignment to PyObject_Malloc, but we can overallocate and shift the
+	// returned pointer to an aligned address. Because the raw pointer is already aligned on at least
+	// the alignment of void*, we will always have room to store the raw pointer in front of the
+	// shifted address.
+	static_assert(alignof(void*) <= __STDCPP_DEFAULT_NEW_ALIGNMENT__);
+	const size_t align = static_cast<size_t>(alignment);
+	if (size <= std::numeric_limits<size_t>::max() - align)
+	{
+		if (impl::EnsureThreadStateIfAlive ts; ts)
+		{
+			if (void* raw = PyObject_Malloc(size + align))
+			{
+				LASS_ASSERT(reinterpret_cast<std::uintptr_t>(raw) % __STDCPP_DEFAULT_NEW_ALIGNMENT__ == 0);
+				const auto aligned = (reinterpret_cast<std::uintptr_t>(raw) + align) & ~(align - 1);
+				LASS_ASSERT(aligned - reinterpret_cast<std::uintptr_t>(raw) >= __STDCPP_DEFAULT_NEW_ALIGNMENT__);
+				reinterpret_cast<void**>(aligned)[-1] = raw;
+				return reinterpret_cast<void*>(aligned);
+			}
+		}
+	}
+	throw std::bad_alloc();
+#else
+	return ::operator new(size, alignment);
+#endif
+}
+
+void PyObjectPlus::operator delete(void* ptr, [[maybe_unused]] size_t size, [[maybe_unused]] std::align_val_t alignment)
+{
+#ifdef LASS_USE_PYOBJECT_MALLOC
+	if (!ptr)
+	{
+		return;
+	}
+	if (impl::EnsureThreadStateIfAlive ts; ts)
+	{
+		void* raw = static_cast<void**>(ptr)[-1];
+		PyObject_Free(raw);
+	}
+	// else the interpreter is gone, and we have to leak the memory
+#elif defined(__cpp_sized_deallocation)
+	::operator delete(ptr, size, alignment);
+#else
+	::operator delete(ptr, alignment);
+#endif
+}
+
 
 // --- impl ----------------------------------------------------------------------------------------
 

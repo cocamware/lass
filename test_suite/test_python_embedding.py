@@ -2280,6 +2280,13 @@ class TestRefCount(unittest.TestCase):
         self.assertEqual(refsBarType3, refsBarType)
 
 
+class TestAlignment(unittest.TestCase):
+    def testOverAlignedObjects(self) -> None:
+        foos = [embedding.PythonFoo(42, "foo") for _ in range(1000)]
+        self.assertTrue(all(foo.isAligned() for foo in foos))
+        del foos  # runs aligned operator delete
+
+
 test = unittest.defaultTestLoader.loadTestsFromModule(sys.modules[__name__])
 testRunner = unittest.TextTestRunner(verbosity=2)
 result = testRunner.run(test)

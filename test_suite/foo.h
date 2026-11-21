@@ -23,7 +23,7 @@
  *	The Original Developer is the Initial Developer.
  *	
  *	All portions of the code written by the Initial Developer are:
- *	Copyright (C) 2004-2011 the Initial Developer.
+ *	Copyright (C) 2004-2026 the Initial Developer.
  *	All Rights Reserved.
  *	
  *	Contributor(s):
@@ -57,7 +57,7 @@ namespace test
 
 	typedef lass::util::SharedPtr< PythonFoo , lass::python::PyObjectStorage, lass::python::PyObjectCounter >       PythonFooPtr;
 
-	class PythonFoo :
+	class alignas(128) PythonFoo :
 		public lass::python::PyObjectPlus
 	{
 		virtual std::string pyRepr(void);
@@ -75,6 +75,8 @@ namespace test
 
 		float aFooMoreComplexFunction( float iA, float iB );
 		void  testFooAutomaticFunctionExport( int iA, float iB );
+
+		bool isAligned() const;
 
 		static PythonFooPtr getMeAFoo() { return PythonFooPtr(new PythonFoo(4, "word")); }
 	};

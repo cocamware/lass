@@ -23,7 +23,7 @@
  *	The Original Developer is the Initial Developer.
  *	
  *	All portions of the code written by the Initial Developer are:
- *	Copyright (C) 2004-2025 the Initial Developer.
+ *	Copyright (C) 2004-2026 the Initial Developer.
  *	All Rights Reserved.
  *	
  *	Contributor(s):
@@ -45,6 +45,8 @@
 #include "test_common.h"
 #include "foo.h"
 
+#include <cstdint>
+
 PY_DECLARE_CLASS_NAME_DOC( lass::test::PythonFoo, "PythonFoo", "Documentation for class Foo." )
 
 namespace lass
@@ -55,6 +57,7 @@ namespace test
 		PY_CLASS_CONSTRUCTOR_2( PythonFoo, int, std::string )
 		PY_CLASS_METHOD( PythonFoo, aFooMoreComplexFunction )
 		PY_CLASS_METHOD( PythonFoo, testFooAutomaticFunctionExport );
+		PY_CLASS_METHOD( PythonFoo, isAligned );
 
 		std::string PythonFoo ::pyRepr(void)
 		{
@@ -85,6 +88,11 @@ namespace test
 		void  PythonFoo ::testFooAutomaticFunctionExport( int iA, float iB )
 		{
 			LASS_COUT << "C++ testAutomaticFunctionExport : " << static_cast<float>(iA) + iB << "\n";
+		}
+
+		bool PythonFoo::isAligned() const
+		{
+			return reinterpret_cast<std::uintptr_t>(this) % alignof(PythonFoo) == 0;
 		}
 	}
 }
