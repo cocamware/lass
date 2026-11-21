@@ -62,6 +62,44 @@ namespace python
  *  @ingroup Python
  */
 
+namespace impl
+{
+	/** Check if a `PyThreadState` is known to be attached to the current thread.
+	 * 
+	 *  @return `true` only if a `PyThreadState` is surely attached
+	 * 
+	 *  @warning `false` means it isn't attached or that it can't be determined: with Stable ABI on
+	 *           Python < 3.12, or on Python < 3.12 when the attached thread state isn't the one
+	 *           PyGILState associates with this thread. So treat `false` as "maybe not attached".
+	 *
+	 *  @internal
+	 *  @ingroup PythonThreadState
+	 */
+#if !defined(LASS_PY_LIMITED_API)
+	inline bool hasAttachedThreadState()
+	{
+#	if LASS_PY_VERSION_FLOOR >= 0x030d0000 // >= 3.13
+		return PyThreadState_GetUnchecked() != nullptr;
+#	elif LASS_PY_VERSION_FLOOR >= 0x030c0000 // >= 3.12
+		return _PyThreadState_UncheckedGet() != nullptr;
+#	else
+		// Before 3.12 the current thread state is a single global (the GIL holder), not per-thread
+		// storage. So we need to compare it to PyGILState_GetThisThreadState which returns the
+		// thread state that PyGILState associates with this thread, even when it isn't currently
+		// attached.
+		PyThreadState* const tstate = _PyThreadState_UncheckedGet();
+		return tstate && tstate == PyGILState_GetThisThreadState();
+#	endif
+	}
+#else
+	LASS_PYTHON_DLL bool LASS_CALL hasAttachedThreadState();
+#endif
+
+	class EnsureThreadStateIfAlive;
+}
+
+
+
 /** @class lass::python::EnsureThreadState
  *  @brief Ensure a `PyThreadState` is attached to the current thread, and the GIL is acquired
  *         (if enabled).
@@ -110,7 +148,7 @@ public:
 	 */
 	EnsureThreadState():
 #ifdef LASS_PYTHON_FAST_TSTATE_CHECK
-		state_(hasAttachedThreadState() ? noop_ : static_cast<TState>(PyGILState_Ensure()))
+		state_(impl::hasAttachedThreadState() ? noop_ : static_cast<TState>(PyGILState_Ensure()))
 #else
 		state_(PyGILState_Ensure())
 #endif
@@ -131,28 +169,29 @@ public:
 	 */
 	~EnsureThreadState()
 	{
-		if (state_ != noop_)
+		if (state_ >= 0)
 		{
 			PyGILState_Release(static_cast<PyGILState_STATE>(state_));
 		}
 	}
+
 private:
+	using TState = std::make_signed_t<std::underlying_type_t<PyGILState_STATE>>;
+	struct IfAliveTag {};
 
-	using TState = std::underlying_type_t<PyGILState_STATE>;
+	static constexpr TState noop_ = -1;
+	static constexpr TState failed_ = -2;
+	static_assert(noop_ < 0 && failed_ < 0);
+	static_assert(PyGILState_LOCKED >= 0 && PyGILState_UNLOCKED >= 0);
 
-#ifdef LASS_PYTHON_FAST_TSTATE_CHECK
-	static bool hasAttachedThreadState()
+	friend class impl::EnsureThreadStateIfAlive;
+
+	explicit EnsureThreadState(IfAliveTag):
+		state_(impl::hasAttachedThreadState()
+			? noop_
+			: Py_IsInitialized() ? static_cast<TState>(PyGILState_Ensure()) : failed_)
 	{
-#	if LASS_PY_VERSION_FLOOR >= 0x030d0000
-		return PyThreadState_GetUnchecked() != nullptr;
-#	else
-		return _PyThreadState_UncheckedGet() != nullptr;
-#	endif
 	}
-#endif
-
-	static constexpr TState noop_ = static_cast<TState>(-1);
-	static_assert(noop_ != PyGILState_LOCKED && noop_ != PyGILState_UNLOCKED);
 
 	TState state_;
 };
@@ -217,6 +256,39 @@ using LockGIL = EnsureThreadState;
  *  @ingroup PythonThreadState
  */
 using UnblockThreads = DetachThreadState;
+
+
+namespace impl
+{
+
+/** Ensure a `PyThreadState` is attached to the current thread, if the interpreter is alive.
+ * 
+ *  This is similar to EnsureThreadState, but will only ensure a `PyThreadState` is attached if
+ *  either `Py_IsInitialized()` is true, or a `PyThreadState` is already attached.
+ * 
+ *  @note This is a specialists' tool that may help to call the Python C API to release resources
+ *        when Python is being finalized: `Py_IsInitialized()` will no longer be true, but there
+ *        might still be a `PyThreadState` attached so it's safe to continue. If neither is true,
+ *        then the Python C API cannot be called, and resources will have to be leaked.
+ * 
+ *  @note On builds where it can't reliably detect an attached thread state, this may fail
+ *        conservatively. See @ref hasAttachedThreadState for details.
+ *
+ *  @internal
+ *  @ingroup PythonThreadState
+ */
+class EnsureThreadStateIfAlive: public util::NonCopyable
+{
+public:
+	EnsureThreadStateIfAlive(): ts_(EnsureThreadState::IfAliveTag{}) {}
+
+	/** `true` if a thread state is attached */
+	explicit operator bool() const { return ts_.state_ != EnsureThreadState::failed_; }
+private:
+	EnsureThreadState ts_;
+};
+
+}
 
 
 }

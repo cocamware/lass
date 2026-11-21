@@ -166,14 +166,13 @@ protected:
 	template <typename T> void dispose(T* /*pointee*/) {}
 	template <typename T> void increment(T* pointee)
 	{
-		if (Py_IsInitialized())
+		if (impl::EnsureThreadStateIfAlive ts; ts)
 		{
-			EnsureThreadState ts;
 			Py_INCREF(pointee);
 		}
 		else
 		{
-			Py_INCREF(pointee);
+			Py_INCREF(pointee); // fingers crossed!
 		}
 	}
 	template <typename T> void increment(const T* pointee)

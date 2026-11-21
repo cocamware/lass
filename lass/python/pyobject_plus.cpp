@@ -101,10 +101,13 @@ PyObjectPlus::~PyObjectPlus()
 	{
 		std::cerr << "[LASS RUN MSG] DANGLING REFERENCE to lass::python::PyObjectPlus" << std::endl;
 	}
-	if (ob_type && Py_IsInitialized())
+	if (ob_type)
 	{
-		EnsureThreadState ts;
-		Py_DECREF(ob_type);
+		if (impl::EnsureThreadStateIfAlive ts; ts)
+		{
+			Py_DECREF(ob_type);
+		}
+		// else the interpreter is gone, and we have to leak the reference
 	}
 };
 

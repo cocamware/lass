@@ -97,9 +97,8 @@ int SysStreamBuf::sync()
 	buffer_[n] = 0;
 
 	bool ok = false;
-	if (Py_IsInitialized())
+	if (impl::EnsureThreadStateIfAlive ts; ts)
 	{
-		EnsureThreadState ts;
 		PyObject* obj = PySys_GetObject(const_cast<char*>(name_));
 		if (obj)
 		{
