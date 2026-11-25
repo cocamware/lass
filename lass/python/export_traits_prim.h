@@ -73,7 +73,7 @@ struct PyExportTraitsVectorPoint
 				return nullptr;
 			}
 		}
-		return fromSharedPtrToNakedCast(tuple);
+		return fromSharedPtrToNakedCast(std::move(tuple));
 	}
 
 	static int get(PyObject* obj, ObjectType& v)
@@ -181,12 +181,12 @@ struct PyExportTraitsPrimTransformation
 					return nullptr;
 				}
 			}
-			if (PyTuple_SetItem(matrix.get(), i, fromSharedPtrToNakedCast(row)) != 0)
+			if (PyTuple_SetItem(matrix.get(), i, fromSharedPtrToNakedCast(std::move(row))) != 0)
 			{
 				return nullptr;
 			}
 		}
-		return fromSharedPtrToNakedCast(matrix);
+		return fromSharedPtrToNakedCast(std::move(matrix));
 	}
 
 	static int get(PyObject* obj, TTransformation& transfo)

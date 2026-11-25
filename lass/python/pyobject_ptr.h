@@ -47,6 +47,8 @@
 #include "gil.h"
 #include "../util/shared_ptr.h"
 
+#include <type_traits>
+
 namespace lass
 {
 namespace python
@@ -239,12 +241,16 @@ fromNakedToSharedPtrCast(PyObject* object)
 
 
 
-/** fromSharedPtrToNakedCast.
-*   @ingroup Python
-*   Helper function casting an object used in C++ for use in Python.  The key operation
-*   done here is to take care of the reference counting. Failing to use this function may
-*   yield unexpected reference count.
-*/
+/** Get new reference from an l-value PyObjectPtr<T>::Type
+ *
+ *   Helper function casting an object used in C++ for use in Python.  The key operation
+ *   done here is to take care of the reference counting. Failing to use this function may
+ *   yield unexpected reference count.
+ *
+ *  @return new reference to `T*` pointer in @a object
+ * 
+ *  @ingroup Python
+ */
 template<class T>
 PyObject*
 fromSharedPtrToNakedCast(const util::SharedPtr<T,PyObjectStorage,PyObjectCounter>& object)
@@ -257,32 +263,78 @@ fromSharedPtrToNakedCast(const util::SharedPtr<T,PyObjectStorage,PyObjectCounter
 
 
 
-/** static_cast for python pointers
+/** Steal a reference from an r-value PyObjectPtr<T>::Type
+ * 
+ *  Steal the reference from @a object and returns it as raw pointer. This can be used to convert
+ *  a PyObjectPtr<T>::Type to a raw T* pointer without touching the reference count.
+ * 
+ *  @return new reference to `T*` pointer in @a object
+ *
+ *  @post @a object contains a nullptr.
+ * 
  *  @ingroup Python
- */  
-template <typename Out, typename In> inline
-Out	staticPyCast(const In& in)
+ */
+template<class T>
+PyObject*
+fromSharedPtrToNakedCast(util::SharedPtr<T,PyObjectStorage,PyObjectCounter>&& object)
 {
-	typedef typename Out::TPointer TPtr;
-	LockGIL lock;
-	TPtr ptr = static_cast<TPtr>(in.get());
-	Py_XINCREF(ptr);
-	return Out(ptr);
+	PyObject* obj = object.storage();
+	object.storage() = nullptr; // reset without Py_XDECREF
+	return obj;
 }
 
 
 
-/** dynamic_cast for python pointers
+/** static_cast for PyObjectPtr<T>::Type pointers
  *  @ingroup Python
  */  
 template <typename Out, typename In> inline
-Out	dynamicPyCast(const In& in)
+Out	staticPyCast(In&& in)
 {
 	typedef typename Out::TPointer TPtr;
-	LockGIL lock;
+	TPtr ptr  = static_cast<TPtr>(in.get());
+	if constexpr (std::is_lvalue_reference_v<In> || std::is_const_v<In>)
+	{
+		// `in` is an lvalue or const rvalue: can't steal, take new reference
+		LockGIL lock;
+		Py_XINCREF(ptr);
+		return Out(ptr);
+	}
+	else
+	{
+		// `in` is a non-const rvalue: steal the reference
+		in.storage() = nullptr;
+		return Out(ptr);
+	}
+}
+
+
+
+/** dynamic_cast for PyObjectPtr<T>::Type pointers
+ *  @ingroup Python
+ */  
+template <typename Out, typename In> inline
+Out	dynamicPyCast(In&& in)
+{
+	typedef typename Out::TPointer TPtr;
 	TPtr ptr = dynamic_cast<TPtr>(in.get());
-	Py_XINCREF(ptr);
-	return Out(ptr);
+	if (!ptr)
+	{
+		return Out(); // failed to cast: leave `in` untouched
+	}
+	if constexpr (std::is_lvalue_reference_v<In> || std::is_const_v<In>)
+	{
+		// `in` is an lvalue or const rvalue: can't steal, take new reference
+		LockGIL lock;
+		Py_XINCREF(ptr);
+		return Out(ptr);
+	}
+	else
+	{
+		// `in` is a non-const rvalue: steal the reference
+		in.storage() = nullptr;
+		return Out(ptr);
+	}
 }
 
 }

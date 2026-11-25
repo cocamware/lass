@@ -81,7 +81,7 @@ PyObject* buildIndexVertex(size_t iVertex, size_t iNormal, size_t iUv)
 			tuple = python::makeTuple(iVertex, iNormal, iUv);
 		}
 	}
-	return python::fromSharedPtrToNakedCast(tuple);
+	return python::fromSharedPtrToNakedCast(std::move(tuple));
 }
 
 /** @ingroup Python
@@ -142,7 +142,7 @@ PyObject* PyExportTraits<prim::IndexTriangle>::build(const prim::IndexTriangle& 
 		if (!vertex) return 0;
 		if (PyTuple_SetItem(triangle.get(), k, vertex) != 0) return 0;
 	}
-	return fromSharedPtrToNakedCast(triangle);
+	return fromSharedPtrToNakedCast(std::move(triangle));
 }
 
 int PyExportTraits<prim::IndexTriangle>::get(PyObject* obj, prim::IndexTriangle& triangle)

@@ -23,7 +23,7 @@
  *	The Original Developer is the Initial Developer.
  *	
  *	All portions of the code written by the Initial Developer are:
- *	Copyright (C) 2004-2025 the Initial Developer.
+ *	Copyright (C) 2004-2026 the Initial Developer.
  *	All Rights Reserved.
  *	
  *	Contributor(s):
@@ -104,11 +104,131 @@ void testPythonEmbedding()
 	LASS_TEST_CHECK_EQUAL(PyRun_SimpleFileEx(fp, testFile.c_str(), 1), 0);
 }
 
+void testPythonCasts()
+{
+	using TDerivedBarPtr = python::PyObjectPtr<DerivedBar>::Type;
+
+	initPythonEmbedding();
+	python::UnblockThreads unlock;  // we want to test that everything works outside the GIL.
+
+#if LASS_COMPILER_TYPE == LASS_COMPILER_TYPE_MSVC
+#	pragma warning(push)
+#	pragma warning(disable: 26800) // Use of a moved from object (lifetime.1)
+#	pragma warning(disable: 26478) // Don't use std::move on const variables (es.56)
+#endif
+
+	{
+		TBarPtr bar(new Bar());
+		python::TPyObjPtr obj{ python::fromSharedPtrToNakedCast(bar) };
+		LASS_TEST_CHECK_EQUAL(bar.count(), 2);
+		LASS_TEST_CHECK_EQUAL(obj.get(), bar.get());
+	}
+	{
+		TBarPtr bar(new Bar());
+		PyObject* b = bar.get();
+		python::TPyObjPtr obj{ python::fromSharedPtrToNakedCast(std::move(bar)) };
+		LASS_TEST_CHECK(!bar);
+		LASS_TEST_CHECK_EQUAL(obj.count(), 1);
+		LASS_TEST_CHECK_EQUAL(obj.get(), b);
+	}
+	{
+		const TBarPtr bar(new Bar());
+		python::TPyObjPtr obj{ python::fromSharedPtrToNakedCast(std::move(bar)) };
+		LASS_TEST_CHECK_EQUAL(bar.count(), 2); // not stolen
+		LASS_TEST_CHECK_EQUAL(obj.get(), bar.get());
+	}
+	{
+		TBarPtr bar;
+		python::TPyObjPtr obj{ python::fromSharedPtrToNakedCast(bar) };
+		LASS_TEST_CHECK(!obj);
+	}
+	{
+		python::TPyObjPtr obj{ python::fromSharedPtrToNakedCast(TBarPtr()) };
+		LASS_TEST_CHECK(!obj);
+	}
+	{
+		TBarPtr bar(new DerivedBar());
+		TDerivedBarPtr derived = python::staticPyCast<TDerivedBarPtr>(bar);
+		LASS_TEST_CHECK_EQUAL(bar.count(), 2);
+		LASS_TEST_CHECK_EQUAL(derived.get(), bar.get());
+	}
+	{
+		TBarPtr bar(new DerivedBar());
+		PyObject* b = bar.get();
+		TDerivedBarPtr derived = python::staticPyCast<TDerivedBarPtr>(std::move(bar));
+		LASS_TEST_CHECK(!bar);
+		LASS_TEST_CHECK_EQUAL(derived.count(), 1);
+		LASS_TEST_CHECK_EQUAL(derived.get(), b);
+	}
+	{
+		const TBarPtr bar(new DerivedBar());
+		TDerivedBarPtr derived = python::staticPyCast<TDerivedBarPtr>(std::move(bar));
+		LASS_TEST_CHECK_EQUAL(bar.count(), 2); // not stolen
+		LASS_TEST_CHECK_EQUAL(derived.get(), bar.get());
+	}
+	{
+		TBarPtr bar;
+		TDerivedBarPtr derived = python::staticPyCast<TDerivedBarPtr>(bar);
+		LASS_TEST_CHECK(!derived);
+	}
+	{
+		TDerivedBarPtr derived = python::staticPyCast<TDerivedBarPtr>(TBarPtr());
+		LASS_TEST_CHECK(!derived);
+	}
+	{
+		TBarPtr bar(new DerivedBar());
+		TDerivedBarPtr derived = python::dynamicPyCast<TDerivedBarPtr>(bar);
+		LASS_TEST_CHECK_EQUAL(bar.count(), 2);
+		LASS_TEST_CHECK_EQUAL(derived.get(), bar.get());
+	}
+	{
+		TBarPtr bar(new DerivedBar());
+		PyObject* b = bar.get();
+		TDerivedBarPtr derived = python::dynamicPyCast<TDerivedBarPtr>(std::move(bar));
+		LASS_TEST_CHECK(!bar);
+		LASS_TEST_CHECK_EQUAL(derived.count(), 1);
+		LASS_TEST_CHECK_EQUAL(derived.get(), b);
+	}
+	{
+		const TBarPtr bar(new DerivedBar());
+		TDerivedBarPtr derived = python::dynamicPyCast<TDerivedBarPtr>(std::move(bar));
+		LASS_TEST_CHECK_EQUAL(bar.count(), 2); // not stolen
+		LASS_TEST_CHECK_EQUAL(derived.get(), bar.get());
+	}
+	{
+		TBarPtr bar(new DerivedInnerClass(42));
+		TDerivedBarPtr derived = python::dynamicPyCast<TDerivedBarPtr>(bar);
+		LASS_TEST_CHECK_EQUAL(bar.count(), 1);
+		LASS_TEST_CHECK(!derived);
+	}
+	{
+		TBarPtr bar(new DerivedInnerClass(42));
+		TDerivedBarPtr derived = python::dynamicPyCast<TDerivedBarPtr>(std::move(bar));
+		LASS_TEST_CHECK_EQUAL(bar.count(), 1);
+		LASS_TEST_CHECK(!derived);
+	}
+	{
+		TBarPtr bar;
+		TDerivedBarPtr derived = python::dynamicPyCast<TDerivedBarPtr>(bar);
+		LASS_TEST_CHECK(!derived);
+	}
+	{
+		TDerivedBarPtr derived = python::dynamicPyCast<TDerivedBarPtr>(TBarPtr());
+		LASS_TEST_CHECK(!derived);
+	}
+
+#if LASS_COMPILER_TYPE == LASS_COMPILER_TYPE_MSVC
+#	pragma warning(pop)
+#endif
+
+}
+
 TUnitTest test_python_embedding()
 {
 	return TUnitTest({
 		LASS_TEST_CASE(testPythonUtils),
 		LASS_TEST_CASE(testPythonEmbedding),
+		LASS_TEST_CASE(testPythonCasts),
 	});
 }
 

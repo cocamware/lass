@@ -183,7 +183,7 @@ namespace impl
 				PyList_SET_ITEM(s.get(), i, item);
 #endif
 			}
-			return fromSharedPtrToNakedCast(s);
+			return fromSharedPtrToNakedCast(std::move(s));
 		}
 		int assItem(Py_ssize_t i, PyObject* obj) override
 		{

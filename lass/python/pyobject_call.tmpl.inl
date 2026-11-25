@@ -596,12 +596,12 @@ PyObject* construct( PyTypeObject* subType, PyObject* args )
 	
 	try
 	{
-		const TCppClassPtr cppObject(new TCppClass);
-		const TPyClassPtr result = ShadowTraits::buildObject(cppObject);
+		TCppClassPtr cppObject(new TCppClass);
+		TPyClassPtr result = ShadowTraits::buildObject(std::move(cppObject));
 		// actually the iSubType should be used but appearently the tp_dict does not get properly initialized
 		// so for now, old-style, consequence: no inheritance from extension classes
 		forceObjectType(result, subType);
-		return fromSharedPtrToNakedCast(result);
+		return fromSharedPtrToNakedCast(std::move(result));
 	}
 	LASS_PYTHON_CATCH_AND_RETURN
 }
@@ -629,9 +629,9 @@ PyObject* construct( PyTypeObject* subType, PyObject* args )
 			UnblockThreads unlock;
 			cppObject = TCppClassPtr(new TCppClass( $(TArg$x::arg(p$x))$ ));
 		}
-		const TPyClassPtr result = ShadowTraits::buildObject(cppObject);
+		TPyClassPtr result = ShadowTraits::buildObject(std::move(cppObject));
 		forceObjectType(result, subType);
-		return fromSharedPtrToNakedCast(result);
+		return fromSharedPtrToNakedCast(std::move(result));
 	}
 	LASS_PYTHON_CATCH_AND_RETURN
 }
