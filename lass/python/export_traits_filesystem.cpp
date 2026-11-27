@@ -85,16 +85,24 @@ PyObject* PyExportTraits<std::filesystem::path>::build(const std::filesystem::pa
 	if (s.size() > PY_SSIZE_T_MAX)
 	{
 		PyErr_SetString(PyExc_OverflowError, "input too long");
-		return 0;
+		return nullptr;
 	}
 	TPyObjPtr path{ PyUnicode_DecodeFSDefaultAndSize(s.data(), static_cast<Py_ssize_t>(s.size())) };
 #endif
+	if (!path)
+	{
+		return nullptr;
+	}
 
-	static TPyObjPtr pathType;
+	TPyObjPtr pathlib(PyImport_ImportModule("pathlib"));
+	if (!pathlib)
+	{
+		return nullptr;
+	}
+	TPyObjPtr pathType(PyObject_GetAttrString(pathlib.get(), "Path"));
 	if (!pathType)
 	{
-		TPyObjPtr pathlib(PyImport_ImportModule("pathlib"));
-		pathType.reset(PyObject_GetAttrString(pathlib.get(), "Path"));
+		return nullptr;
 	}
 
 	return PyObject_CallFunctionObjArgs(pathType.get(), path.get(), nullptr);
