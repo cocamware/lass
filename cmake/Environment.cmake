@@ -126,6 +126,10 @@ if(Python_Development_FOUND)
 		message(SEND_ERROR "value of Python_FREE_THREADED=${Python_FREE_THREADED} does not correspond with Lass_PY_GIL_DISABLED=${Lass_PY_GIL_DISABLED}")
 	endif()
 
+	if (LASS_PY_GIL_DISABLED AND Python_VERSION VERSION_LESS "3.14.0")
+		message(SEND_ERROR "Lass does not support free-threaded Python < 3.14")
+	endif ()
+
 	if (Lass_PYTHON_SABI)
 		if (Lass_PY_GIL_DISABLED)
 			message(FATAL_ERROR "Lass does not support the Stable ABI on free-threaded Python")
