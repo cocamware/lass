@@ -59,16 +59,29 @@ PY_MODULE_CLASS( lassMod, lass::python::PyIteratorRange )
 PY_MODULE_CLASS( lassMod, lass::python::impl::Function )
 PY_MODULE_CLASS( lassMod, lass::python::impl::PyCallback )
 
-namespace lass::python::impl
+namespace
 {
 
-int initLassModule()
+std::atomic<bool> lassModuleIsReady = false;
+std::mutex lassModuleMutex;
+thread_local bool threadLocalIsInitializing = false;
+
+struct ThreadLocalInitializingScope
 {
-	if (lassMod.module())
+	ThreadLocalInitializingScope()
 	{
-		return 0;
+		threadLocalIsInitializing = true;
 	}
-	EnsureThreadState ts;
+	~ThreadLocalInitializingScope()
+	{ 
+		threadLocalIsInitializing = false; 
+	}
+};
+
+int doInitLassModule()
+{
+	using TPyObjPtr = lass::python::TPyObjPtr;
+
 	TPyObjPtr mod(lassMod.inject());
 	if (!mod)
 	{
@@ -127,6 +140,53 @@ int initLassModule()
 		}
 	}
 
+	return 0;
+}
+
+}
+
+
+namespace lass::python::impl
+{
+
+int initLassModule()
+{
+	if (lassModuleIsReady.load(std::memory_order_acquire))
+	{
+		return 0;
+	}
+
+	if (threadLocalIsInitializing)
+	{
+		// this thread is re-entering from lassMod.inject() via ClassDefinition::freezeDefinition
+		LASS_ASSERT(lassMod.module());
+		return 0;
+	}
+
+	EnsureThreadState ts;
+	std::unique_lock<std::mutex> lock(lassModuleMutex, std::try_to_lock);
+	if (!lock.owns_lock())
+	{
+		// Another thread is already running the init.
+		// We need to release the GIL so the other thread can continue;
+		// Then we properly wait until the lock is released.
+		DetachThreadState detach;
+		lock.lock();
+	}
+
+	if (lassModuleIsReady.load(std::memory_order_relaxed))
+	{
+		return 0; // already done by that other thread.
+	}
+
+	ThreadLocalInitializingScope initializing;
+
+	if (doInitLassModule() != 0)
+	{
+		return -1;
+	}
+
+	lassModuleIsReady.store(true, std::memory_order_release);
 	return 0;
 }
 
