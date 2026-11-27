@@ -364,7 +364,13 @@ public:
 	}
 	static void addConverter(TImplicitConverter converter)
 	{
-		TImplicitConverterList* converters = implicitConverters();
+		LASS_ASSERT(!T::_lassPyClassDef.isFrozen_); // register converters before the module is imported
+		void*& slot = T::_lassPyClassDef.implicitConvertersSlot_;
+		if (!slot)
+		{
+			slot = new TImplicitConverterList;
+		}
+		TImplicitConverterList* converters = static_cast<TImplicitConverterList*>(slot);
 		converters->push_back(converter);
 	}
 
@@ -374,7 +380,7 @@ private:
 
 	static int tryImplicitConverters(PyObject* obj, TCppClassPtr& p)
 	{
-		const TImplicitConverterList* converters = implicitConverters();
+		auto converters = static_cast<const TImplicitConverterList*>(T::_lassPyClassDef.implicitConvertersSlot_);
 		if (converters)
 		{
 			for (typename TImplicitConverterList::const_iterator i = converters->begin(); i != converters->end(); ++i)
@@ -393,16 +399,6 @@ private:
 		PyErr_Format(PyExc_TypeError, "%T not convertible to %s", obj, T::_lassPyClassDef.name());
 #endif
 		return 1;
-	}
-
-	static TImplicitConverterList* implicitConverters()
-	{
-		void*& slot = T::_lassPyClassDef.implicitConvertersSlot_;
-		if (!slot)
-		{
-			slot = new TImplicitConverterList;
-		}
-		return static_cast<TImplicitConverterList*>(slot);
 	}
 };
 
