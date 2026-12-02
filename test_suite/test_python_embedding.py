@@ -223,12 +223,47 @@ class TestMap(unittest.TestCase):
             self.assertEqual(a, c)
             self.assertEqual(b, d)
 
+    def _testMapIteratorInvalidation(self, mapping: MutableMapping[str, str]) -> None:
+        mapping.clear()
+        mapping["A"] = "a"
+        mapping["B"] = "b"
+        # inserting a key should raise
+        it = iter(mapping.keys())
+        _ = next(it)
+        mapping["Z"] = "z"
+        with self.assertRaises(RuntimeError):
+            _ = next(it)
+        # except if you've already finished iterating ...
+        it2 = iter(mapping)
+        self.assertEqual(list(it2), ["A", "B", "Z"])
+        mapping["Y"] = "y"
+        with self.assertRaises(StopIteration):
+            _ = next(it2)
+        # assigning to an existing key should not raise
+        it3 = iter(mapping)
+        _ = next(it3)
+        mapping["A"] = "aa"
+        _ = next(it3)
+        # deleting a key should raise
+        it4 = iter(mapping.values())
+        _ = next(it4)
+        del mapping["Z"]
+        with self.assertRaises(RuntimeError):
+            _ = next(it4)
+        # clearing a map should raise
+        it5 = iter(mapping.items())
+        _ = next(it5)
+        mapping.clear()
+        with self.assertRaises(RuntimeError):
+            _ = next(it5)
+
     def testMap(self) -> None:
         bar = embedding.Bar()
         self.assertIsInstance(bar.writeableMap, Mapping)
         self.assertIsInstance(bar.writeableMap, MutableMapping)
         assert bar.writeableMap is not None
         self._testMap(bar.writeableMap, bar.writeableMap)  # type: ignore[arg-type]
+        self._testMapIteratorInvalidation(bar.writeableMap)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             bar.writeableMap = 123  # type: ignore[assignment]
         with self.assertRaises(TypeError):
@@ -244,6 +279,7 @@ class TestMap(unittest.TestCase):
         self.assertIsInstance(bar.writeableVectorMap, MutableMapping)
         assert bar.writeableVectorMap is not None
         self._testMap(bar.writeableVectorMap, bar.writeableVectorMap)  # type: ignore[arg-type]
+        self._testMapIteratorInvalidation(bar.writeableVectorMap)  # type: ignore[arg-type]
 
     def testFromLyingMap(self) -> None:
         """test that passing a map does not require its length"""
@@ -550,6 +586,41 @@ class TestSequence(unittest.TestCase):
         with self.assertRaises(StopIteration):
             next(it)
 
+    def _testIteratorInvalidation(self, seq: MutableSequence[float]) -> None:
+        def assertInvalidates(mutate: Callable[[], object]) -> None:
+            seq[:] = range(5)
+            it = iter(seq)
+            _ = next(it)
+            mutate()
+            with self.assertRaises(RuntimeError):
+                _ = next(it)
+
+        assertInvalidates(lambda: seq.append(5))
+        assertInvalidates(lambda: seq.pop())
+        assertInvalidates(lambda: seq.__delitem__(1))  # del seq[1]
+        assertInvalidates(lambda: seq.__delitem__(slice(None, None, 2)))  # del seq[::2]
+        assertInvalidates(lambda: seq.__setitem__(slice(1, 3), [7]))  # seq[1:3] = [7]
+        assertInvalidates(lambda: seq.__iadd__([5]))  # seq += [5]
+        assertInvalidates(lambda: seq.__imul__(2))  # type: ignore[attr-defined]
+        assertInvalidates(seq.clear)
+
+        # except if you've already finished iterating ...
+        seq[:] = range(5)
+        it = iter(seq)
+        self.assertEqual(list(it), [0, 1, 2, 3, 4])
+        seq.append(5)
+        with self.assertRaises(StopIteration):
+            _ = next(it)
+
+        # assigning items or a same-length extended slice doesn't change the structure
+        seq[:] = range(5)
+        it = iter(seq)
+        _ = next(it)
+        seq[1] = 10
+        self.assertEqual(next(it), 10)
+        seq[::2] = [20, 22, 24]
+        self.assertEqual(next(it), 22)
+
     def testWriteableVector(self) -> None:
         bar = embedding.Bar()
         self.assertIsInstance(bar.writeableVector, Sequence)
@@ -571,6 +642,7 @@ class TestSequence(unittest.TestCase):
         bar = embedding.Bar()
         assert bar.writeableList is not None
         self._testSequence(bar.writeableList, bar.writeableList)  # type: ignore[arg-type]
+        self._testIteratorInvalidation(bar.writeableList)  # type: ignore[arg-type]
 
     def testWriteableDeque(self) -> None:
         bar = embedding.Bar()

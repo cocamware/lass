@@ -130,7 +130,11 @@ namespace impl
 					impl::addMessageHeader("value");
 					return -1;
 				}
-				this->container().insert_or_assign(TKeyArgTraits::arg(k), TMappedArgTraits::arg(v));
+				auto r = this->container().insert_or_assign(TKeyArgTraits::arg(k), TMappedArgTraits::arg(v));
+				if (r.second) // inserted
+				{
+					this->invalidateIterators();
+				}
 			}
 			else
 			{
@@ -147,17 +151,18 @@ namespace impl
 					return -1;
 				}
 				this->container().erase(it);
+				this->invalidateIterators();
 			}
 			return 0;
 		}
 		PyObject* keys() const override
 		{
-			return new PyIteratorRange(
+			return this->makeIterator(
 				stde::first_iterator(this->container().begin()), stde::first_iterator(this->container().end()));
 		}
 		PyObject* values() const override
 		{
-			return new PyIteratorRange(
+			return this->makeIterator(
 				stde::second_iterator(this->container().begin()), stde::second_iterator(this->container().end()));
 		}
 		const TPyObjPtr asNative() const override

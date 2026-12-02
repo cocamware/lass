@@ -159,7 +159,60 @@ public:
 protected:
 	ContainerImplBase(bool readOnly);
 
+	template<typename Iterator> 
+	class PyIteratorImpl: public PyIteratorRangeImplBase
+	{
+	public:
+		PyIteratorImpl(const ContainerImplBase* container, Iterator first, Iterator last):
+			current_(first),
+			last_(last),
+			container_(container),
+			generation_(container->generation_)
+		{
+		}
+		~PyIteratorImpl() = default;
+		PyObject* iterNext() override
+		{
+			if (!container_)
+			{
+				// we're calling `next(it)` past the last iterator, which is allowed.
+				// it keeps setting the StopIteration exception
+				return nullptr;
+			}
+			if (generation_ != container_->generation_)
+			{
+				PyErr_SetString(PyExc_RuntimeError, "container changed size during iteration");
+				return nullptr;
+			}
+			if (current_ == last_)
+			{
+				// according to python specs returning nullptr is allowed and is equivalent of
+				// setting the StopIteration exception
+				container_ = nullptr;
+				return nullptr;
+			}
+			return pyBuildSimpleObject(*current_++);
+		}
+	private:
+		Iterator current_;
+		Iterator last_;
+		const ContainerImplBase* container_;
+		size_t generation_;
+	};
+
+	template <typename Iterator>
+	PyObject* makeIterator(Iterator first, Iterator last) const
+	{
+		return new PyIteratorRange(std::make_unique<PyIteratorImpl<Iterator>>(this, first, last));
+	}
+
+	void invalidateIterators()
+	{
+		++generation_;
+	}
+
 private:
+	size_t generation_ { 0 };
 	bool readOnly_;
 };
 
@@ -179,6 +232,7 @@ public:
 		{
 			return false;
 		}
+		this->invalidateIterators();
 		TContainerTraits::clear(*container_);
 		return true;
 	}
@@ -188,7 +242,7 @@ public:
 	}
 	PyObject* items() const override
 	{
-		return new PyIteratorRange(container_->begin(), container_->end());
+		return this->makeIterator(container_->begin(), container_->end());
 	}
 	const std::type_info& type() const override
 	{ 

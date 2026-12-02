@@ -153,6 +153,7 @@ namespace impl
 			{
 				return false;
 			}
+			this->invalidateIterators();
 			TIterator end = this->next(this->begin(), this->length());
 			TContainerTraits::insert(this->container(), end, TArgTraits::arg(value));
 			return true;
@@ -167,6 +168,7 @@ namespace impl
 			{
 				return false;
 			}
+			this->invalidateIterators();
 			TContainerTraits::erase(this->container(), this->next(this->begin(), i), this->next(this->begin(), i + 1));
 			return true;
 		}
@@ -248,6 +250,7 @@ namespace impl
 			Py_ssize_t sliceLength = slice.adjustIndices(this->length());
 			if (slice.step == 1)
 			{
+				this->invalidateIterators();
 				LASS_ASSERT(slice.start + sliceLength <= this->length());
 				const TIterator first = this->next(this->begin(), slice.start);
 				const TIterator last = this->next(first, sliceLength);
@@ -286,6 +289,7 @@ namespace impl
 				}
 				else
 				{
+					this->invalidateIterators();
 					Py_ssize_t index = slice.start;
 					Py_ssize_t step = slice.step;
 					if (step > 0 && sliceLength > 0)
@@ -340,6 +344,7 @@ namespace impl
 			{
 				b = TContainerTraits::copy(*b);
 			}
+			this->invalidateIterators();
 			const TIterator end = this->next(this->begin(), this->length());
 			const TConstIterator first = TContainerTraits::begin(*b);
 			const TConstIterator last = this->next(first, TContainerTraits::size(*b));
@@ -352,6 +357,7 @@ namespace impl
 			{
 				return false;
 			}
+			this->invalidateIterators();
 			TContainerTraits::inplace_repeat(this->container(),n);
 			return true;
 		}
