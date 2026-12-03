@@ -245,6 +245,27 @@ class TestMap(unittest.TestCase):
         assert bar.writeableVectorMap is not None
         self._testMap(bar.writeableVectorMap, bar.writeableVectorMap)  # type: ignore[arg-type]
 
+    def testFromLyingMap(self) -> None:
+        """test that passing a map does not require its length"""
+
+        class LyingMapping(Mapping[str, str]):
+            def __init__(self) -> None:
+                self._dict = {"a": "x", "b": "y"}
+
+            def __getitem__(self, key: str) -> str:
+                return self._dict[key]
+
+            def __iter__(self) -> Iterator[str]:
+                return iter(self._dict)
+
+            def __len__(self) -> int:
+                return 5
+
+        bar = embedding.Bar()
+        bar.writeableMap = LyingMapping()
+        self.assertIsInstance(bar.writeableMap, _lass.Map)
+        self.assertDictEqual(dict(bar.writeableMap), {"a": "x", "b": "y"})
+
 
 class TestSequence(unittest.TestCase):
     def _testClear(self, seq: MutableSequence[float], refseq: Sequence[float]) -> None:

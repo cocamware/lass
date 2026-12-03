@@ -211,6 +211,17 @@ TPyObjPtr checkedFastSequence(PyObject* obj, Py_ssize_t minimumSize, Py_ssize_t 
 
 
 
+FastSequence::FastSequence(PyObject* obj) :
+	fast_(checkedFastSequence(obj))
+{
+#ifndef LASS_PY_LIMITED_API
+	objects_ = fast_ ? PySequence_Fast_ITEMS(fast_.get()) : 0;
+#endif
+	size_ = fast_ ? fastSequenceSize(fast_.get()) : 0;
+}
+
+
+
 FastSequence::FastSequence(PyObject* obj, Py_ssize_t size) :
 	fast_(checkedFastSequence(obj, size))
 {

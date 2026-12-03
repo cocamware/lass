@@ -185,6 +185,7 @@ namespace lass
 			class LASS_PYTHON_DLL FastSequence
 			{
 			public:
+				explicit FastSequence(PyObject* obj);
 				FastSequence(PyObject* obj, Py_ssize_t size);
 				FastSequence(PyObject* obj, Py_ssize_t minSize, Py_ssize_t maxSize);
 				bool operator!() const

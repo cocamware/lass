@@ -246,20 +246,20 @@ namespace impl
 			}
 
 			const util::SharedPtr<Container> result(new Container);
-			const Py_ssize_t size = PyMapping_Length(obj);
 			TPyObjPtr items(PyMapping_Items(obj));
 			if (!items)
 			{
 				PyErr_SetString(PyExc_TypeError, "Not a mapping");
 				return 1;
 			}
-			impl::FastSequence pairs(items.get(), size);
+			impl::FastSequence pairs(items.get());
 			if (!pairs)
 			{
 				return 1;
 			}
 			typedef ArgumentTraits<typename Container::key_type> TKeyArgTraits;
 			typedef ArgumentTraits<typename Container::mapped_type> TMappedArgTraits;
+			const Py_ssize_t size = pairs.size();
 			for (Py_ssize_t i = 0; i < size; ++i)
 			{
 				typename TKeyArgTraits::TStorage key;
