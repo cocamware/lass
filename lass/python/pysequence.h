@@ -56,6 +56,9 @@
 #include <vector>
 #include <list>
 #include <deque>
+#include <type_traits>
+#include <utility>
+#include <iterator>
 
 namespace lass
 {
@@ -100,6 +103,26 @@ namespace impl
 		}
 		~PySequenceContainer() 
 		{
+		}
+		PyObject* items() const override
+		{
+			using TCategory = typename std::iterator_traits<TConstIterator>::iterator_category;
+			if constexpr (std::is_base_of_v<std::random_access_iterator_tag, TCategory>)
+			{
+				// use index-based iteration for random access sequences
+				// this will survive modification, just like a native Python `list` does.
+				auto sizeFunc = [this]() { return this->length(); };
+				using TSize = decltype(sizeFunc());
+				auto atFunc = [this](TSize i) { return *this->next(this->begin(), i); };
+				using TValue = decltype(atFunc(std::declval<TSize>()));
+				auto pimpl = std::make_unique<PyIndexIteratorRangeImpl<TValue, TSize>>(atFunc, sizeFunc);
+				return new PyIteratorRange(std::move(pimpl));
+			}
+			else
+			{
+				// fall back to iterator-based iteration for containers like std::list.
+				return TBase::items();
+			}
 		}
 		const TPyObjPtr asNative() const override
 		{

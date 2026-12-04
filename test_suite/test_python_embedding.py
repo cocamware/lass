@@ -522,12 +522,41 @@ class TestSequence(unittest.TestCase):
         self._testGetItem(seq)
         self._testGetSlice(seq)
 
+    def _testIterationUnderModification(self, seq: MutableSequence[float]) -> None:
+        items = [1.0, 1.1, 1.2]
+        extra = 1.3
+        seq[:] = items
+
+        # growing while iterating
+        visited: list[float] = []
+        for item in seq:
+            if item == 1.1:
+                seq.append(extra)
+            visited.append(item)
+        self.assertListEqual(visited, [*items, extra])
+
+        # shrinking while iterating
+        visited = []
+        for item in seq:
+            if item == 1.1:
+                _ = seq.pop()
+            visited.append(item)
+        self.assertListEqual(visited, items)
+
+        # iterator stays exhausted even if container grows again
+        it = iter(seq)
+        _ = list(it)  # exhaust iterator
+        seq.append(1.4)
+        with self.assertRaises(StopIteration):
+            next(it)
+
     def testWriteableVector(self) -> None:
         bar = embedding.Bar()
         self.assertIsInstance(bar.writeableVector, Sequence)
         self.assertIsInstance(bar.writeableVector, MutableSequence)
         assert bar.writeableVector is not None
         self._testSequence(bar.writeableVector, bar.writeableVector)  # type: ignore[arg-type]
+        self._testIterationUnderModification(bar.writeableVector)  # type: ignore[arg-type]
         with self.assertRaises(TypeError):
             bar.writeableVector = 123  # type: ignore[assignment]
         with self.assertRaises(TypeError):
@@ -547,11 +576,13 @@ class TestSequence(unittest.TestCase):
         bar = embedding.Bar()
         assert bar.writeableDeque is not None
         self._testSequence(bar.writeableDeque, bar.writeableDeque)  # type: ignore[arg-type]
+        self._testIterationUnderModification(bar.writeableDeque)  # type: ignore[arg-type]
 
     def testWriteableStaticVector(self) -> None:
         bar = embedding.Bar()
         assert bar.writeableStaticVector is not None
         self._testSequence(bar.writeableStaticVector, bar.writeableStaticVector)  # type: ignore[arg-type]
+        self._testIterationUnderModification(bar.writeableStaticVector)  # type: ignore[arg-type]
 
     def testConstVector(self) -> None:
         bar = embedding.Bar()
