@@ -23,7 +23,7 @@
  *	The Original Developer is the Initial Developer.
  *	
  *	All portions of the code written by the Initial Developer are:
- *	Copyright (C) 2004-2025 the Initial Developer.
+ *	Copyright (C) 2004-2026 the Initial Developer.
  *	All Rights Reserved.
  *	
  *	Contributor(s):
@@ -96,7 +96,7 @@ namespace python
  *     - `MemberRangeView` with `makeMemberRangeView()` and `makeMemberRangeViewFactory()`
  *     - `FreeRangeView` with `makeFreeRangeView()` and `makeFreeRangeViewFactory()`
  *     - `IndexedRangeView` with `makeIndexedRangeView()` and `makeIndexedRangeViewFactory()`
- *     - `FreeRangeView` with `makeFreeRangeView()` and `makeFreeRangeViewFactory()`
+ *     - `FreeIndexedRangeView` with `makeFreeIndexedRangeView()` and `makeFreeIndexedRangeViewFactory()`
  *
  *     The benefit of using these is that they'll use the actual value-type in the
  *     type-hints instead of `Any`.
@@ -108,6 +108,7 @@ namespace impl
 	/// begin of iterators
 
 	/** Interface to C++ iteration, used by PyIteratorRange
+	 *
 	 *  @ingroup PythonIterators
 	 */
 	class LASS_PYTHON_DLL PyIteratorRangeImplBase
@@ -120,6 +121,10 @@ namespace impl
 
 	/** Implementation of PyIteratorRangeImplBase that iterates over a C++ iterator pair.
 	 *  @ingroup PythonIterators
+	 * 
+	 *  @note Unlike for a regular Python `list`, it is unsafe to modify the container during
+	 *        iteration when that can invalidate iterators. For a safe alternative, use
+	 *        PyIndexIteratorRangeImpl with a `sizeFunc`.
 	 */
 	template<typename Iterator> 
 	class PyIteratorRangeImpl : public PyIteratorRangeImplBase
@@ -151,19 +156,32 @@ namespace impl
 	{
 	public:
 		using AtFunc = std::function<ValueType(SizeType)>;
-		PyIndexIteratorRangeImpl(AtFunc atFunc, SizeType size) : atFunc_(atFunc), size_(size), index_(0) {}
+		using SizeFunc = std::function<SizeType()>;
+
+		/** Construct with dynamic size function */
+		PyIndexIteratorRangeImpl(AtFunc atFunc, SizeFunc sizeFunc) : atFunc_(atFunc), sizeFunc_(sizeFunc), index_(0) {}
+
+		/** Construct with fixed size
+		 *  
+		 *  @note Fixed-size iteration is unsafe over containers that change size during iteration.
+		 *        For a safe alternative, use a size-function to evaluate size during iteration.
+		 */
+		PyIndexIteratorRangeImpl(AtFunc atFunc, SizeType size) : atFunc_(atFunc), sizeFunc_([size]() { return size; }), index_(0) {}
+
 		~PyIndexIteratorRangeImpl() = default;
 		PyObject* iterNext() override
 		{
-			if (index_ < size_)
+			if (sizeFunc_ && index_ < sizeFunc_())
 			{
 				return pyBuildSimpleObject(atFunc_(index_++));
 			}
+			atFunc_ = nullptr;
+			sizeFunc_ = nullptr;
 			return nullptr; // equivalent to StopIteration in Python
 		}
 	private:
 		AtFunc atFunc_;
-		SizeType size_;
+		SizeFunc sizeFunc_;
 		SizeType index_;
 	};
 }
@@ -231,6 +249,9 @@ private:
  *  The main benefit of returning a ContainerRangeView over a plain PyIteratorRange is
  *  that it correctly types the iterator's value type in the generated Python stubs as
  *  `ValueType`, in contrast to the generic `Any` type used by PyIteratorRange.
+ * 
+ *  @note Unlike for a regular Python `list`, it is unsafe to modify the container during iteration
+ *        when that can invalidate iterators. For a safe alternative, use IndexedRangeView.
  *
  *  @tparam SelfType C++ container type
  *  @tparam ValueType Element type returned by the container's iterators
@@ -278,6 +299,9 @@ private:
  * PY_CLASS_FREE_METHOD_NAME(MyContainer, makeContainerRangeView<MyContainer>, methods::_iter_);
  * ```
  *
+ * @note Unlike for a regular Python `list`, it is unsafe to modify the container during iteration
+ *       when that can invalidate iterators. For a safe alternative, use makeIndexedRangeView.
+ *
  * @ingroup PythonIterators
  * @relates ContainerRangeView
  */
@@ -304,6 +328,9 @@ auto makeContainerRangeView(const ShadoweePtr<T>& self)
  *  The main benefit of returning a MemberRangeView over a plain PyIteratorRange is
  *  that it correctly types the iterator's value type in the generated Python stubs as
  *  `ValueType`, in contrast to the generic `Any` type used by PyIteratorRange.
+ * 
+ *  @note Unlike for a regular Python `list`, it is unsafe to modify the container during iteration
+ *        when that can invalidate iterators. For a safe alternative, use IndexedRangeView.
  * 
  *  @tparam SelfType C++ container type
  *  @tparam ValueType Element type returned by the container's iterators
@@ -349,6 +376,9 @@ private:
 
 /** Returns a `MemberRangeView` iterating over `(self->*begin)()` and `(self->*end)()`
  *
+ * @note Unlike for a regular Python `list`, it is unsafe to modify the container during iteration
+ *       when that can invalidate iterators. For a safe alternative, use makeIndexedRangeView.
+ * 
  * @ingroup PythonIterators
  * @relates MemberRangeView
  */
@@ -370,9 +400,12 @@ auto makeMemberRangeView(const ShadoweePtr<T>& self, GetIterator begin, GetItera
  * ```
  * PY_CLASS_FREE_METHOD_NAME(MyContainer, makeMemberRangeViewFactory<MyContainer>(&MyContainer::begin, &MyContainer::end), methods::_iter_);
  * ```
+ *
+ * @note Unlike for a regular Python `list`, it is unsafe to modify the container during iteration
+ *       when that can invalidate iterators. For a safe alternative, use makeIndexedRangeViewFactory.
  * 
  * @ingroup PythonIterators
- * @relates FreeRangeView
+ * @relates MemberRangeView
  */
 template <typename T, typename GetIterator>
 auto makeMemberRangeViewFactory(GetIterator begin, GetIterator end)
@@ -404,6 +437,9 @@ auto makeMemberRangeViewFactory(GetIterator begin, GetIterator end)
  *  The main benefit of returning a FreeRangeView over a plain PyIteratorRange is
  *  that it correctly types the iterator's value type in the generated Python stubs as
  *  `ValueType`, in contrast to the generic `Any` type used by PyIteratorRange.
+ * 
+ *  @note Unlike for a regular Python `list`, it is unsafe to modify the container during iteration
+ *        when that can invalidate iterators. For a safe alternative, use FreeIndexedRangeView.
  *
  *  @tparam SelfType C++ container type
  *  @tparam ValueType Element type returned by the container's iterators
@@ -450,6 +486,9 @@ private:
 
 /** Returns a `FreeRangeView` iterating over `begin(*self)` and `end(*self)`
  *
+ * @note Unlike for a regular Python `list`, it is unsafe to modify the container during iteration
+ *       when that can invalidate iterators. For a safe alternative, use makeFreeIndexedRangeView.
+ *
  * @ingroup PythonIterators
  * @relates FreeRangeView
  */
@@ -471,6 +510,9 @@ auto makeFreeRangeView(const ShadoweePtr<T>& self, GetIterator begin, GetIterato
  * ```
  * PY_CLASS_FREE_METHOD_NAME(MyContainer, makeFreeRangeViewFactory<MyContainer>(containerBegin, containerEnd), methods::_iter_);
  * ```
+ *
+ * @note Unlike for a regular Python `list`, it is unsafe to modify the container during iteration
+ *       when that can invalidate iterators. For a safe alternative, use makeFreeIndexedRangeViewFactory.
  * 
  * @ingroup PythonIterators
  * @relates FreeRangeView
@@ -493,15 +535,17 @@ auto makeFreeRangeViewFactory(GetIterator begin, GetIterator end)
 
 
 
-/** View that adapts index-based element access to a PyIteratorRange.
+/** View that adapts member index-based element access to a PyIteratorRange.
  *
- *  IndexedRangeView holds a ShadoweePtr to the container, and iterates ove the elements
+ *  IndexedRangeView holds a ShadoweePtr to the container, and iterates over the elements
  *  by index. It uses the supplied member functions `atMethod` and `sizeMethod` to access
  *  the elements and the size of the container.
  * 
- *  It retrieves the size of the container by calling `(self->*sizeMethod)()` once when the
- *  iteration starts, and accesses the elements by calling `(self->*atMethod)(index)` for
- *  each index from `0` to `size-1`.
+ *  The size is evaluated at each iteration step by calling `(self->*sizeMethod)()`, and elements
+ *  are accessed by calling `(self->*atMethod)(index)` for 0 to size-1.
+ * 
+ *  Just like a regular Python `list`, the container may change size during iteration. The iterator
+ *  will keep iterating until the end of the container is reached, after which it stays exhausted.
  *
  *  `iter()` produces a `PyIteratorRange` and sets `self` as its owner, keeping the container
  *  alive for the duration of the iteration.
@@ -539,10 +583,10 @@ public:
 	{
 		TSelfPtr self = self_;
 		AtMethod at = atMethod_;
-		TSize size = ((*self).*sizeMethod_)();
+		SizeMethod size = sizeMethod_;
 		auto pimpl = std::make_unique<TImpl>(
 			[self, at](TSize index) -> TValue { return ((*self).*at)(index); },
-			size
+			[self, size]() -> TSize { return ((*self).*size)(); }
 		);
 		auto it = std::make_unique<PyIteratorRange>(std::move(pimpl));
 		TShadowPtr owner = TShadowTraits::buildObject(self);
@@ -603,25 +647,28 @@ auto makeIndexedRangeViewFactory(AtMethod atMethod, SizeMethod sizeMethod)
 
 
 
-/** View that adapts index-based element access to a PyIteratorRange.
+/** View that adapts free index-based element access to a PyIteratorRange.
  *
- *  IndexedRangeView holds a ShadoweePtr to the container, and iterates ove the elements
- *  by index. It uses the supplied member functions `atMethod` and `sizeMethod` to access
+ *  FreeIndexedRangeView holds a ShadoweePtr to the container, and iterates over the elements
+ *  by index. It uses the supplied free functions `atFunc` and `sizeFunc` to access
  *  the elements and the size of the container.
- *
- *  It retrieves the size of the container by calling `(self->*sizeMethod)()` once when the
- *  iteration starts, and accesses the elements by calling `(self->*atMethod)(index)` for
- *  each index from `0` to `size-1`.
+ * 
+ *  The size is evaluated at each iteration step by calling `sizeFunc(*self)`, and elements
+ *  are accessed by calling `atFunc(*self, index)` for 0 to size-1.
+ * 
+ *  Just like a regular Python `list`, the container may change size during iteration. The iterator
+ *  will keep iterating until the end of the container is reached, after which it stays exhausted.
  *
  *  `iter()` produces a `PyIteratorRange` and sets `self` as its owner, keeping the container
  *  alive for the duration of the iteration.
  *
  *  @tparam SelfType C++ container type
- *  @tparam ValueType Element type returned by the container's iterators
- *  @tparam SizeType Argument type of AtMethod and return type of SizeMethod
- *  @tparam AtMethod Member function type of the element accessor;
- *                   expected to accept a SizeType index and return a ValueType
- *  @tparam SizeMethod Member function type of the size accessor; expected to return a SizeType
+ *  @tparam ValueType Element type returned by AtFunc
+ *  @tparam SizeType Argument type of AtFunc and return type of SizeFunc
+ *  @tparam AtFunc function type of the free element accessor; expected to accept a reference to the
+ *                 container and a SizeType index, and return a ValueType
+ *  @tparam SizeFunc function type of the free-callable size accessor; expected to accept a
+ *                   reference to the container as sole argument, and to return a SizeType
  *
  *  @ingroup PythonIterators
  */
@@ -649,10 +696,10 @@ public:
 	{
 		TSelfPtr self = self_;
 		AtFunc at = atFunc_;
-		TSize size = sizeFunc_(*self);
+		SizeFunc size = sizeFunc_;
 		auto pimpl = std::make_unique<TImpl>(
 			[self, at](TSize index) -> TValue { return at(*self, index); },
-			size
+			[self, size]() -> TSize { return size(*self); }
 		);
 		auto it = std::make_unique<PyIteratorRange>(std::move(pimpl));
 		TShadowPtr owner = TShadowTraits::buildObject(self);

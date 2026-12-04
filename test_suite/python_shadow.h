@@ -23,7 +23,7 @@
  *	The Original Developer is the Initial Developer.
  *	
  *	All portions of the code written by the Initial Developer are:
- *	Copyright (C) 2004-2011 the Initial Developer.
+ *	Copyright (C) 2004-2026 the Initial Developer.
  *	All Rights Reserved.
  *	
  *	Contributor(s):
@@ -236,6 +236,8 @@ public:
 	ShadowedIndexContainer(TItems items);
 	TValue operator[](size_t index);
 	TConstValue operator[](size_t index) const;
+	void append(TValue item);
+	TValue pop();
 	size_t size() const;
 	static python::NoNone<util::SharedPtr<ShadowedIndexContainer>> make(TItems items);
 	static python::NoNone<util::SharedPtr<const ShadowedIndexContainer>> makeConst(TItems items);
@@ -253,6 +255,8 @@ public:
 	ShadowedFreeIndexContainer(TItems items);
 	static python::NoNone<util::SharedPtr<ShadowedFreeIndexContainer>> make(TItems items);
 	static python::NoNone<util::SharedPtr<const ShadowedFreeIndexContainer>> makeConst(TItems items);
+	void append(TValue item);
+	TValue pop();
 private:
 	friend size_t shadowedFreeIndexContainerSize(const ShadowedFreeIndexContainer& self);
 	friend TValue shadowedFreeIndexContainerAt(ShadowedFreeIndexContainer& self, size_t index);

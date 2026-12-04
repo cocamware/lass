@@ -23,7 +23,7 @@
  *	The Original Developer is the Initial Developer.
  *	
  *	All portions of the code written by the Initial Developer are:
- *	Copyright (C) 2004-2025 the Initial Developer.
+ *	Copyright (C) 2004-2026 the Initial Developer.
  *	All Rights Reserved.
  *	
  *	Contributor(s):
@@ -103,6 +103,8 @@ PY_CLASS_FREE_METHOD_NAME(PyShadowedIndexContainer,
 PY_CLASS_FREE_METHOD_NAME(PyShadowedIndexContainer,
 	python::makeIndexedRangeViewFactory<const ShadowedIndexContainer>(static_cast<AtConst>(&ShadowedIndexContainer::operator[]), &ShadowedIndexContainer::size),
 	lass::python::methods::_iter_);
+PY_CLASS_METHOD(PyShadowedIndexContainer, append);
+PY_CLASS_METHOD(PyShadowedIndexContainer, pop);
 PY_CLASS_STATIC_METHOD(PyShadowedIndexContainer, make);
 PY_CLASS_STATIC_METHOD(PyShadowedIndexContainer, makeConst);
 
@@ -114,6 +116,8 @@ PY_CLASS_FREE_METHOD_NAME(PyShadowedFreeIndexContainer,
 PY_CLASS_FREE_METHOD_NAME(PyShadowedFreeIndexContainer,
 	python::makeFreeIndexedRangeViewFactory<const ShadowedFreeIndexContainer>(shadowedFreeIndexContainerAtConst, shadowedFreeIndexContainerSize),
 	lass::python::methods::_iter_);
+PY_CLASS_METHOD(PyShadowedFreeIndexContainer, append);
+PY_CLASS_METHOD(PyShadowedFreeIndexContainer, pop);
 PY_CLASS_STATIC_METHOD(PyShadowedFreeIndexContainer, make);
 PY_CLASS_STATIC_METHOD(PyShadowedFreeIndexContainer, makeConst);
 
@@ -450,6 +454,24 @@ ShadowedIndexContainer::operator[](size_t index) const
 }
 
 
+void ShadowedIndexContainer::append(TValue item)
+{
+	items_.push_back(item);
+}
+
+
+ShadowedIndexContainer::TValue ShadowedIndexContainer::pop()
+{
+	if (items_.empty())
+	{
+		LASS_THROW("Empty container");
+	}
+	TValue item = items_.back();
+	items_.pop_back();
+	return item;
+}
+
+
 size_t ShadowedIndexContainer::size() const
 {
 	return items_.size();
@@ -502,6 +524,24 @@ shadowedFreeIndexContainerAtConst(const ShadowedFreeIndexContainer& self, size_t
 size_t shadowedFreeIndexContainerSize(const ShadowedFreeIndexContainer& self)
 {
 	return self.items_.size();
+}
+
+
+void ShadowedFreeIndexContainer::append(TValue item)
+{
+	items_.push_back(item);
+}
+
+
+ShadowedFreeIndexContainer::TValue ShadowedFreeIndexContainer::pop()
+{
+	if (items_.empty())
+	{
+		LASS_THROW("Empty container");
+	}
+	TValue item = items_.back();
+	items_.pop_back();
+	return item;
 }
 
 

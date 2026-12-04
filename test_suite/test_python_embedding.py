@@ -2026,6 +2026,11 @@ class SpamContainer(Protocol):
     def __iter__(self) -> Iterator[embedding.Spam]: ...
 
 
+class ResizableSpamContainer(SpamContainer, Protocol):
+    def append(self, item: embedding.Spam, /) -> None: ...
+    def pop(self, /) -> embedding.Spam: ...
+
+
 class TestIteratorRanges(unittest.TestCase):
     def testIteratorContainer(self) -> None:
         items = (embedding.Eggs(0), embedding.Ham(), embedding.Eggs(2))
@@ -2061,25 +2066,31 @@ class TestIteratorRanges(unittest.TestCase):
     def testShadowedIndexContainerConst(self) -> None:
         return self._testContainerConst(embedding.ShadowedIndexContainer)
 
+    def testShadowedIndexContainerResize(self) -> None:
+        return self._testContainerResize(embedding.ShadowedIndexContainer)
+
     def testShadowedFreeIndexContainer(self) -> None:
         return self._testContainer(embedding.ShadowedFreeIndexContainer)
 
     def testShadowedFreeIndexContainerConst(self) -> None:
         return self._testContainerConst(embedding.ShadowedFreeIndexContainer)
 
-    def _testContainer(self, constainerType: type[SpamContainer]) -> None:
+    def testShadowedFreeIndexContainerResize(self) -> None:
+        return self._testContainerResize(embedding.ShadowedFreeIndexContainer)
+
+    def _testContainer(self, containerType: type[SpamContainer]) -> None:
         items = (embedding.Eggs(0), embedding.Ham(), embedding.Eggs(2))
-        constContainer = constainerType.make(items)
-        self.assertListEqual(list(constContainer), list(items))
-        for item in constContainer:
+        container = containerType.make(items)
+        self.assertListEqual(list(container), list(items))
+        for item in container:
             if isinstance(item, embedding.Eggs):
                 item.number += 1
         self.assertEqual(items[0].number, 1)
         self.assertEqual(items[2].number, 3)
 
-    def _testContainerConst(self, constainerType: type[SpamContainer]) -> None:
+    def _testContainerConst(self, containerType: type[SpamContainer]) -> None:
         items = (embedding.Eggs(0), embedding.Ham(), embedding.Eggs(2))
-        constContainer = constainerType.makeConst(items)
+        constContainer = containerType.makeConst(items)
         self.assertTrue([a.address == b.address for a, b in zip(constContainer, items)])
         for item in constContainer:
             if isinstance(item, embedding.Eggs):
@@ -2087,6 +2098,34 @@ class TestIteratorRanges(unittest.TestCase):
                     item.number += 1
         self.assertEqual(items[0].number, 0)
         self.assertEqual(items[2].number, 2)
+
+    def _testContainerResize(self, containerType: type[ResizableSpamContainer]) -> None:
+        items = [embedding.Eggs(0), embedding.Bacon(), embedding.Eggs(2)]
+        extra = embedding.Ham()
+        container = containerType.make(items)
+
+        # growing while iterating
+        visited: list[embedding.Spam] = []
+        for item in container:
+            if isinstance(item, embedding.Bacon):
+                container.append(extra)
+            visited.append(item)
+        self.assertListEqual(visited, [*items, extra])
+
+        # shrinking while iterating
+        visited = []
+        for item in container:
+            if isinstance(item, embedding.Bacon):
+                _ = container.pop()
+            visited.append(item)
+        self.assertListEqual(visited, items)
+
+        # iterator stays exhausted even if container grows again
+        it = iter(container)
+        _ = list(it)  # exhaust iterator
+        container.append(embedding.Eggs(4))
+        with self.assertRaises(StopIteration):
+            next(it)
 
 
 class TestSlice(unittest.TestCase):
