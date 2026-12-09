@@ -157,7 +157,7 @@ private:
 class LASS_PYTHON_DLL PyObjectCounter
 {
 public:
-	typedef int TCount;
+	typedef Py_ssize_t TCount;
 protected:
 	PyObjectCounter() {}
 	template <typename T> void init(T* /*pointee*/) {}
@@ -189,6 +189,11 @@ protected:
 	template <typename T> TCount count(T* pointee) const
 	{
 		LASS_ASSERT(pointee);
+		if (Py_IsInitialized())
+		{
+			LockGIL lock;
+			return Py_REFCNT(pointee);
+		}
 		return Py_REFCNT(pointee);
 	}
 	void swap(PyObjectCounter& /*other*/) {}
