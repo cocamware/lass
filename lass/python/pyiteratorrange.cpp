@@ -23,7 +23,7 @@
  *	The Original Developer is the Initial Developer.
  *	
  *	All portions of the code written by the Initial Developer are:
- *	Copyright (C) 2004-2025 the Initial Developer.
+ *	Copyright (C) 2004-2026 the Initial Developer.
  *	All Rights Reserved.
  *	
  *	Contributor(s):
@@ -76,9 +76,13 @@ namespace python
 		if (!self->owner_)
 		{
 			PyErr_SetString(PyExc_AssertionError, "PyIteratorRange has no owner");
-			return 0;
+			return nullptr;
 		}
-		return self->pimpl_->iterNext(); 
+		try
+		{
+			return self->pimpl_->iterNext(); 
+		}
+		LASS_PYTHON_CATCH_AND_RETURN_EX(nullptr);
 	}
 
 	const TPyObjPtr& PyIteratorRange::owner() const
