@@ -4,32 +4,13 @@ set(sourcedir "${CMAKE_CURRENT_SOURCE_DIR}")
 file(GLOB test_suite_HDRS "${sourcedir}/*.h")
 file(GLOB test_suite_SRCS "${sourcedir}/*.cpp")
 
-
-macro(list_remove_regex listvar)
-	set(_to_be_removed)
-	foreach(_path ${${listvar}})
-		foreach(_regex ${ARGN})
-			if("${_path}" MATCHES "${_regex}")
-				list(APPEND _to_be_removed "${_path}")
-			endif()
-		endforeach()
-	endforeach()
-	if (_to_be_removed)
-		list(REMOVE_ITEM ${listvar} ${_to_be_removed})
-	endif()
-endmacro()
-
-list_remove_regex(test_suite_SRCS
-	"ipc_child\\\\.cpp$" # that's the source code for the child process.
-	"dynamic_child\\\\.cpp$" # for test_util_dynamic_library
-	)
+list(FILTER test_suite_SRCS EXCLUDE REGEX "ipc_child\\.cpp$") # that's the source code for the child process.
+list(FILTER test_suite_SRCS EXCLUDE REGEX "dynamic_child\\.cpp$") # for test_util_dynamic_library
 
 if(NOT TARGET Lass::lass_python)
-	list_remove_regex(test_suite_SRCS
-		"foo\\\\.cpp$"
-		"bar\\\\.cpp$"
-		"python[^/\\\\\\\\]*\\\\.cpp$"
-		)
+	list(FILTER test_suite_SRCS EXCLUDE REGEX "foo\\.cpp$")
+	list(FILTER test_suite_SRCS EXCLUDE REGEX "bar\\.cpp$")
+	list(FILTER test_suite_SRCS EXCLUDE REGEX "python[^/\\\\]*\\.cpp$")
 endif()
 
 if(NOT LASS_HAVE_STD_FILESYSTEM)
