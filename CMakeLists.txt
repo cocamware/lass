@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(Lass VERSION 1.14.4)
+project(Lass VERSION 1.14.5)
 
 include(cmake/Helpers.cmake)
 
