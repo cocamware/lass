@@ -271,6 +271,13 @@ bool checkSequenceSize(PyObject* obj, Py_ssize_t expectedSize)
 TPyObjPtr checkedFastSequence(PyObject* obj)
 {
 	EnsureThreadState ts;
+#ifdef Py_GIL_DISABLED
+	if (PyList_CheckExact(obj))
+	{
+		// make an immutable copy so no other thread can modify it.
+		return TPyObjPtr(PyList_AsTuple(obj));
+	}
+#endif
 	return TPyObjPtr(PySequence_Fast(obj, "expected a sequence (tuple, list, ...)"));
 }
 

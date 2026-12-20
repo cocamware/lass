@@ -419,6 +419,35 @@ class TestMultiCallback(unittest.TestCase):
         runInThreads(func)
 
 
+class TestFastSequence(unittest.TestCase):
+    def testRgba(self) -> None:
+        channels = [0.0, 0.0, 0.0, 0.0]
+        bar = embedding.Bar()
+
+        numProducers = NUM_THREADS // 2
+        isProducing = [True] * numProducers
+
+        def func(index: int) -> None:
+            if index < numProducers:
+                try:
+                    for i in range(N):
+                        x = float(index * N + i)
+                        if i % 2 == 0:
+                            channels[:] = [x, x, x]
+                        else:
+                            channels[:] = [x, x, x, x]
+                finally:
+                    isProducing.pop()
+            else:
+                while isProducing:
+                    r, g, b, a = bar.rgba(channels)  # type: ignore[arg-type]
+                    self.assertEqual(g, r)
+                    self.assertEqual(b, r)
+                    self.assertIn(a, (r, 1.0))
+
+        runInThreads(func)
+
+
 test = unittest.defaultTestLoader.loadTestsFromModule(sys.modules[__name__])
 testRunner = unittest.TextTestRunner(verbosity=2)
 result = testRunner.run(test)
