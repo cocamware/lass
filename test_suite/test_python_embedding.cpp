@@ -48,6 +48,7 @@
 #include "../lass/util/environment.h"
 #include "../lass/io/file_attribute.h"
 #include "../lass/stde/extended_string.h"
+#include "../lass/python/streams.h"
 
 #if LASS_COMPILER_TYPE == LASS_COMPILER_TYPE_MSVC
 #	pragma warning(disable: 4996) // 'fopen': This function or variable may be unsafe
@@ -223,12 +224,36 @@ void testPythonCasts()
 
 }
 
+void testPythonStreamPushException()
+{
+	initPythonEmbedding();
+	python::EnsureThreadState ts;
+
+	python::TPyObjPtr io(PY_ENFORCE_POINTER(PyImport_ImportModule("io")));
+	python::TPyObjPtr buffer(PY_ENFORCE_POINTER(PyObject_CallMethod(io.get(), "StringIO", nullptr)));
+	python::TPyObjPtr oldStdout(Py_XNewRef(PySys_GetObject("stdout")));
+	PySys_SetObject("stdout", buffer.get());
+
+	PyErr_SetString(PyExc_ValueError, "pending");
+	LASS_TEST_CHECK_NO_THROW(python::sysStdout << "hello");
+	const bool stillPending = PyErr_ExceptionMatches(PyExc_ValueError);
+	PyErr_Clear(); // before anything else calls Python
+	PySys_SetObject("stdout", oldStdout.get());
+
+	LASS_TEST_CHECK(stillPending);
+	python::TPyObjPtr value(PY_ENFORCE_POINTER(PyObject_CallMethod(buffer.get(), "getvalue", nullptr)));
+	std::string text;
+	LASS_TEST_CHECK_EQUAL(python::pyGetSimpleObject(value.get(), text), 0);
+	LASS_TEST_CHECK_EQUAL(text, "hello");
+}
+
 TUnitTest test_python_embedding()
 {
 	return TUnitTest({
 		LASS_TEST_CASE(testPythonUtils),
 		LASS_TEST_CASE(testPythonEmbedding),
 		LASS_TEST_CASE(testPythonCasts),
+		LASS_TEST_CASE(testPythonStreamPushException),
 	});
 }
 

@@ -134,6 +134,42 @@ LASS_PYTHON_DLL PyObject* LASS_CALL chainErrFormatV(PyObject* exception, const c
 
 
 
+/** Save the current Python exception and restore it at end of scope
+ * 
+ *  If a Python exception is raised, save it and restore it at end of the scope.
+ *  If any Python exception is raised during the lifetime of PushRaisedException and still set at
+ *  the end of its scope, then it will be cleared.
+ * 
+ *  Use it for code that may raise Python exceptions but where you want to preserve the current
+ *  raised exception, or clear the exception afterwards
+ * 
+ *  @par Example:
+ *  ```
+ *  {
+ *     PushRaisedException push;
+ *     // code that might raise other exceptions
+ *  }
+ *  ```
+ *
+ *  @ingroup PythonExceptions
+ */
+class LASS_PYTHON_DLL PushRaisedException: public util::NonCopyable
+{
+public:
+	PushRaisedException();
+	~PushRaisedException();
+private:
+#if LASS_PY_VERSION_FLOOR >= 0x030c0000 // >= 3.12
+	PyObject* exc_;
+#else
+	PyObject* type_;
+	PyObject* value_;
+	PyObject* traceback_;
+#endif
+};
+
+
+
 namespace impl
 {
 	/** Prepend a message to the current Python exception value

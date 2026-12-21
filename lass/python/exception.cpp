@@ -349,6 +349,29 @@ PyObject* chainErrFormatV(PyObject* exception, const char* format, va_list vargs
 }
 
 
+PushRaisedException::PushRaisedException()
+{
+	EnsureThreadState ts;
+#if LASS_PY_VERSION_FLOOR >= 0x030c0000 // >= 3.12
+	exc_ = PyErr_GetRaisedException();
+#else
+	PyErr_Fetch(&type_, &value_, &traceback_);
+#endif
+}
+
+
+
+PushRaisedException::~PushRaisedException()
+{
+	EnsureThreadState ts;
+#if LASS_PY_VERSION_FLOOR >= 0x030c0000 // >= 3.12
+	PyErr_SetRaisedException(exc_);
+#else
+	PyErr_Restore(type_, value_, traceback_);
+#endif
+}
+
+
 
 }
 }

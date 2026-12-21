@@ -44,6 +44,7 @@
 #include "streams.h"
 #include "gil.h"
 #include "pyobject_ptr.h"
+#include "exception.h"
 
 namespace lass
 {
@@ -100,24 +101,17 @@ int SysStreamBuf::sync()
 	bool ok = false;
 	if (impl::EnsureThreadStateIfAlive ts; ts)
 	{
+		PushRaisedException push;
 #if LASS_PY_VERSION_FLOOR >= 0x030f0000 // >= 3.15
 		PyObject* obj = nullptr;
-		int r = PySys_GetOptionalAttrString(name_, &obj);
+		PySys_GetOptionalAttrString(name_, &obj);
 		TPyObjPtr object(obj);
-		if (r == -1)
-		{
-			PyErr_Clear();
-		}
 #else
 		TPyObjPtr object(Py_XNewRef(PySys_GetObject(name_)));
 #endif
 		if (object)
 		{
 			ok = PyFile_WriteString(buffer_, object.get()) == 0;
-			if (!ok)
-			{
-				PyErr_Clear();
-			}
 		}
 	}
 
