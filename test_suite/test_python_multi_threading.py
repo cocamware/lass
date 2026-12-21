@@ -39,10 +39,12 @@ from __future__ import annotations
 
 import ast
 import gc
+import io
 import random
 import sys
 import sysconfig
 import threading
+import time
 import typing
 import unittest
 from collections.abc import Callable, MutableMapping, MutableSequence
@@ -446,6 +448,47 @@ class TestFastSequence(unittest.TestCase):
                     self.assertIn(a, (r, 1.0))
 
         runInThreads(func)
+
+
+class TestStreams(unittest.TestCase):
+    @unittest.skipIf(
+        sys.version_info[:2] == (3, 14) and isFreeThreadedBuild(),
+        "The window is not fully closed on 3.14t",
+    )
+    def testStdOutSwap(self) -> None:
+
+        class Writer(io.TextIOBase):
+            def __init__(self, buffer: list[str]):
+                self.buffer = buffer
+
+            def write(self, s: str) -> int:
+                self.buffer.append(s)
+                return len(s)
+
+        size = 100
+        written: list[str] = []
+        isWriting = [True]
+
+        def func(index: int) -> None:
+            if index == 0:
+                # single threaded writer (C++ streams are not thread safe)
+                try:
+                    for i in range(size):
+                        embedding.writeStdout(f"line {i}\n")
+                finally:
+                    isWriting.pop()
+            else:
+                while isWriting:
+                    sys.stdout = Writer(written)
+                    time.sleep(0)  # yield the GIL, so the writer isn't starved
+
+        oldStdOut = sys.stdout
+        try:
+            sys.stdout = Writer(written)
+            runInThreads(func)
+            self.assertListEqual(written, [f"line {i}\n" for i in range(size)])
+        finally:
+            sys.stdout = oldStdOut
 
 
 test = unittest.defaultTestLoader.loadTestsFromModule(sys.modules[__name__])

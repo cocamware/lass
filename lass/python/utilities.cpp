@@ -76,8 +76,19 @@ TPyObjPtr getPyObjectByName(const std::string& iName)
 	EnsureThreadState ts;
 	const TPyObjPtr dict = globals();
 	const TPyObjPtr key(PY_ENFORCE_POINTER(pyBuildSimpleObject(iName)));
+#if LASS_PY_VERSION_FLOOR >= 0x030d0000 // >= 3.13
+	PyObject* obj = nullptr;
+	int r = PyDict_GetItemRef(dict.get(), key.get(), &obj);
+	const TPyObjPtr object(obj);
+	if (r == -1)
+	{
+		PyErr_Clear();
+	}
+	return object;
+#else
 	PyObject* const object = PyDict_GetItem(dict.get(), key.get());
 	return fromNakedToSharedPtrCast<PyObject>(object);
+#endif
 }
 
 
@@ -87,7 +98,12 @@ TPyObjPtr getPyObjectByName(const std::string& iName)
 TPyObjPtr globals()
 {
 	EnsureThreadState ts;
-	PyObject* const module = PY_ENFORCE_POINTER(PyImport_AddModule("__main__"));
+#if LASS_PY_VERSION_FLOOR >= 0x030d0000 // >= 3.13
+	TPyObjPtr mod(PY_ENFORCE_POINTER(PyImport_AddModuleRef("__main__"))); // new ref
+	PyObject* const module = mod.get();
+#else
+	PyObject* const module = PY_ENFORCE_POINTER(PyImport_AddModule("__main__")); // borrowed
+#endif
 	PyObject* const dict = PY_ENFORCE_POINTER(PyModule_GetDict(module));
 	return fromNakedToSharedPtrCast<PyObject>(dict);
 }
@@ -148,9 +164,8 @@ void putenv(const char* key, const char* value)
 	EnsureThreadState ts;
 	const TPyObjPtr item(PY_ENFORCE_POINTER(pyBuildSimpleObject(value)));
 	const TPyObjPtr os(PY_ENFORCE_POINTER(PyImport_ImportModule("os")));
-	PyObject* const dict = PY_ENFORCE_POINTER(PyModule_GetDict(os.get()));
-	PyObject* const os_environ = PY_ENFORCE_POINTER(PyDict_GetItemString(dict, "environ"));
-	PY_ENFORCE_ZERO(PyMapping_SetItemString(os_environ, const_cast<char*>(key), item.get()));
+	const TPyObjPtr os_environ(PY_ENFORCE_POINTER(PyObject_GetAttrString(os.get(), "environ")));
+	PY_ENFORCE_ZERO(PyMapping_SetItemString(os_environ.get(), key, item.get()));
 }
 
 
