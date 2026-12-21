@@ -1263,6 +1263,36 @@ class TestMultiCallback(unittest.TestCase):
         cb.call(y)  # type: ignore[attr-defined]
         self.assertSequenceEqual(buf, [y])
 
+    def testAddResetFromCallback(self) -> None:
+        # A call runs a snapshot from the callbacks, so a callback added from within a
+        # callback is only seen in the next round.
+        # The same is true when the MultiCallback is reset from within a callback.
+        a = embedding.TestCallback()
+        cb = a.callback
+        cb.reset()  # type: ignore[attr-defined]
+        log: list[str] = []
+
+        def adder() -> None:
+            log.append("adder")
+
+            def resetter() -> None:
+                log.append("resetter")
+                cb.reset()  # type: ignore[attr-defined]
+                cb.add(lambda: log.append("new"))  # type: ignore[attr-defined]
+
+            cb.add(resetter)  # type: ignore[attr-defined]
+            cb.add(lambda: log.append("resetter added"))  # type: ignore[attr-defined]
+
+        cb.add(adder)  # type: ignore[attr-defined]
+        cb()
+        self.assertListEqual(log, ["adder"])
+        log.clear()
+        cb()
+        self.assertListEqual(log, ["adder", "resetter", "resetter added"])
+        log.clear()
+        cb()
+        self.assertListEqual(log, ["new"])
+
 
 class TestStream(unittest.TestCase):
     def testSysStdout(self) -> None:

@@ -193,15 +193,15 @@ namespace impl
 	struct CallIntermediateShadowTraits
 	{
 		typedef Callback TCallback;
-		typedef const Callback* TConstCallbackPtr;
+		typedef util::SharedPtr<const Callback> TConstCallbackPtr;
 
 		typedef TCallback TCppClass;
 		typedef TConstCallbackPtr TConstCppClassPtr;
 
 		static int getObject(PyObject* self, TConstCppClassPtr& forCalling)
 		{
-			lass::util::SharedPtr<TCallback>* almost = static_cast<lass::util::SharedPtr<TCallback>*>(static_cast<MultiCallback*>(self)->raw(false));
-			forCalling = almost->get();
+			const auto& live = *static_cast<lass::util::SharedPtr<TCallback>*>(static_cast<MultiCallback*>(self)->raw(false));
+			forCalling = TConstCppClassPtr(new TCallback(*live));
 			return 0;
 		}
 	};
