@@ -1293,6 +1293,33 @@ class TestMultiCallback(unittest.TestCase):
         cb()
         self.assertListEqual(log, ["new"])
 
+    def testResetDuringDelete(self) -> None:
+        # reset() destroys the callbacks: a __del__ that uses the MultiCallback must
+        # not see the half destroyed list. This is a contrived case, but it's a
+        # reproducible bug of what can naturally happen in multi-threaded code on
+        # free-threaded Python
+        a = embedding.TestCallback()
+        cb = a.callback
+        cb.reset()  # type: ignore[attr-defined]
+        log: list[str] = []
+
+        class Naughty:
+            def __call__(self) -> None:
+                log.append("call")
+
+            def __del__(self) -> None:
+                log.append("del")
+                cb()  # will not add "call", as cb should be reset
+                cb.add(lambda: log.append("late"))  # type: ignore[attr-defined]
+
+        for _ in range(3):
+            cb.add(Naughty())  # type: ignore[attr-defined]
+        cb.reset()  # type: ignore[attr-defined]
+        self.assertListEqual(log, ["del", "del", "late", "del", "late", "late"])
+        log.clear()
+        cb()
+        self.assertListEqual(log, ["late"] * 3)
+
 
 class TestStream(unittest.TestCase):
     def testSysStdout(self) -> None:

@@ -190,7 +190,8 @@ struct MultiCallback0
 	 */
 	void reset()
 	{
-		callbacks_.clear();
+		TSelf temp;
+		swap(temp);
 	}
 
 	/** Returns true if no callback dispatcher is assigned to this object.
