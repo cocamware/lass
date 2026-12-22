@@ -158,7 +158,11 @@ if (Lass_WITH_STUBGEN)
 		file(TOUCH "${_stamp_file}")
 	endif()
 
-	# Add a test for the generated stubs by testing mypy and ruff on test_python_embedding.py
-	add_test(NAME "test_python_embedding_mypy" COMMAND "${_venv_python}" -m mypy "${CMAKE_CURRENT_SOURCE_DIR}/test_python_embedding.py")
-	add_test(NAME "test_python_embedding_ruff" COMMAND "${_venv_python}" -m ruff check "${CMAKE_CURRENT_SOURCE_DIR}/test_python_embedding.py")
+	# Add a test for the generated stubs by testing mypy and ruff on python scripts in test_suite
+	set(_python_files
+		"${CMAKE_CURRENT_SOURCE_DIR}/test_python_embedding.py"
+		"${CMAKE_CURRENT_SOURCE_DIR}/test_python_multi_threading.py"
+	)
+	add_test(NAME "test_python_mypy" COMMAND "${_venv_python}" -m mypy ${_python_files})
+	add_test(NAME "test_python_ruff" COMMAND "${_venv_python}" -m ruff check ${_python_files})
 endif()

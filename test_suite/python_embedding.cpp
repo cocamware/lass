@@ -55,6 +55,9 @@
 #include "python_shadow.h"
 #include <iostream>
 #include <filesystem>
+#include <thread>
+#include <mutex>
+#include <latch>
 #if LASS_PLATFORM_TYPE == LASS_PLATFORM_TYPE_WIN32
 #	define NOMINMAX
 #	define WIN32_LEAN_AND_MEAN
@@ -1109,6 +1112,62 @@ PY_MODULE_FUNCTION(embedding, adderStdFunction)
 PY_MODULE_FUNCTION(embedding, adderCallback)
 PY_MODULE_FUNCTION(embedding, adderLambda)
 PY_MODULE_FUNCTION_NAME(embedding, ([](int a, int b) { return a * b; }), "multiplierLambda")
+
+
+bool testFunctionMultiThreaded(std::function<unsigned(unsigned)> func, unsigned numThreads, unsigned rounds)
+{
+	bool allOk = true;
+	std::exception_ptr allErr;
+	std::mutex allMutex;
+	std::latch latch(numThreads);
+
+	auto worker = [func, rounds, &allOk, &allErr, &allMutex, &latch]()
+	{
+		bool ok = true;
+		std::exception_ptr err;
+		latch.count_down();
+		latch.wait();
+		for (unsigned i = 0; i < rounds; ++i)
+		{
+			try
+			{
+				auto r = func(i);
+				ok &= (r == 2 * i);
+			}
+			catch(...)
+			{
+				err = std::current_exception();
+				break;
+			}
+		}
+		{
+			std::lock_guard lock{allMutex};
+			allOk &= ok;
+			if (err)
+			{
+				allErr = err;
+			}
+		}
+	};
+
+	std::vector<std::thread> workers;
+	for (unsigned k = 0; k < numThreads; ++k)
+	{
+		workers.emplace_back(worker);
+	}
+	for (unsigned k = 0; k < numThreads; ++k)
+	{
+		workers[k].join();
+	}
+
+	if (allErr)
+	{
+		std::rethrow_exception(allErr);
+	}
+	return allOk;
+}
+
+PY_MODULE_FUNCTION(embedding, testFunctionMultiThreaded)
 
 
 // Test old way of injecting class into module
