@@ -204,7 +204,7 @@ class LassConan(ConanFile):  # type: ignore[misc]
                     "gcc and clang require C++11 compatible libcxx"
                 )
         elif compiler in ["msvc"]:
-            check_min_vs(self, "193")  # require VS 2019 as minimum
+            check_min_vs(self, "193")  # require VS 2022 as minimum
 
         python = self.dependencies["syspython"]
         py_version = str(python.options.python_version)

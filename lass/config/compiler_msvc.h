@@ -23,7 +23,7 @@
  *	The Original Developer is the Initial Developer.
  *	
  *	All portions of the code written by the Initial Developer are:
- *	Copyright (C) 2004-2024 the Initial Developer.
+ *	Copyright (C) 2004-2026 the Initial Developer.
  *	All Rights Reserved.
  *	
  *	Contributor(s):
@@ -49,16 +49,16 @@
 //
 #define LASS_COMPILER_VERSION _MSC_VER
 
-#if LASS_COMPILER_VERSION < 1920
+#if LASS_COMPILER_VERSION < 1930
 #	error This Microsoft Visual C++ version is no longer supported
 
-#elif LASS_COMPILER_VERSION < 1930
-#	define LASS_COMPILER "Microsoft Visual C++ 2019"
-#	define LASS_LIB_COMPILER "vc142"
-
-#elif LASS_COMPILER_VERSION < 1940
+#elif LASS_COMPILER_VERSION < 1950
 #	define LASS_COMPILER "Microsoft Visual C++ 2022"
 #	define LASS_LIB_COMPILER "vc143"
+
+#elif LASS_COMPILER_VERSION < 1960
+#	define LASS_COMPILER "Microsoft Visual C++ 2026"
+#	define LASS_LIB_COMPILER "vc145"
 
 #else
 #	define LASS_COMPILER "Microsoft Visual C++"
