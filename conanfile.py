@@ -196,7 +196,7 @@ class LassConan(ConanFile):  # type: ignore[misc]
             self.options.rm_safe("fPIC")
 
     def validate(self) -> None:
-        check_min_cppstd(self, 17)
+        check_min_cppstd(self, 20)
         compiler = self.settings.get_safe("compiler")
         if compiler in ["gcc", "clang"]:
             if self.settings.get_safe("compiler.libcxx") in ["libstdc++"]:

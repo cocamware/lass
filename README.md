@@ -27,7 +27,7 @@ Documentation
 Requirements
 ------------
 
--   C++17 or newer
+-   C++20 or newer
 -   [Python](https://www.python.org/) >= 3.10
 -   [CMake](https://cmake.org/) >= 3.22
 -   Optional: [Conan](https://conan.io/) >=2.12.0
@@ -112,8 +112,8 @@ To create a Lass package in your local Conan cache, and verify it with
 conan create .
 ```
 
-Lass requires `compiler.cppstd=17` or newer: add it to your Conan profile or
-pass it explicitly as `-s compiler.cppstd=17`.
+Lass requires `compiler.cppstd=20` or newer: add it to your Conan profile or
+pass it explicitly as `-s compiler.cppstd=20`.
 
 By default, Python is found on your `PATH` (`python.exe` on Windows, `python3`
 elsewhere). To use another Python, pass the full path to its executable:
