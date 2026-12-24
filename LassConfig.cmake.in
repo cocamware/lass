@@ -10,9 +10,15 @@ if(Lass_HAVE_PYTHON)
     set(Lass_PYTHON_DEBUG_POSTFIX "@LASS_PYTHON_DEBUG_POSTFIX@")
     set(Lass_PYTHON_SABI "@Lass_PYTHON_SABI@")
     set(Lass_Py_LIMITED_API "@LASS_PY_LIMITED_API@")
+    set(Lass_PY_GIL_DISABLED "@LASS_PY_GIL_DISABLED@")
 
     list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}")
     include(CMakeFindDependencyMacro)
+
+    if(Lass_PY_GIL_DISABLED AND NOT DEFINED Python_FIND_ABI AND CMAKE_VERSION VERSION_GREATER_EQUAL 3.30)
+        set(Python_FIND_ABI "ANY" "ANY" "ANY" "ON")
+        set(_Lass_unset_find_abi ON)
+    endif()
 
     if(Lass_PYTHON_SABI)
         find_dependency(Python "${Lass_PYTHON_SABI}"
@@ -22,6 +28,10 @@ if(Lass_HAVE_PYTHON)
                         COMPONENTS Interpreter Development)
     endif()
 
+    if(_Lass_unset_find_abi)
+        unset(Python_FIND_ABI)
+        unset(_Lass_unset_find_abi)
+    endif()
 endif()
 
 
