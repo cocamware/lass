@@ -23,7 +23,7 @@
 *	The Original Developer is the Initial Developer.
 *
 *	All portions of the code written by the Initial Developer are:
-*	Copyright (C) 2004-2024 the Initial Developer.
+*	Copyright (C) 2004-2026 the Initial Developer.
 *	All Rights Reserved.
 *
 *	Contributor(s):
@@ -47,10 +47,12 @@
 #include <lass/io/message_pipe.h>
 #include <lass/io/shared_memory.h>
 #include <lass/util/subprocess.h>
-#include <lass/util/thread_fun.h>
 #include "ipc_protocol.h"
 
-#include <signal.h>
+#include <thread>
+#if LASS_PLATFORM_TYPE != LASS_PLATFORM_TYPE_WIN32
+#   include <signal.h>
+#endif
 
 // path to executable
 #ifndef TEST_IPC_CHILD
@@ -76,19 +78,6 @@ ipc::Message transact(TMessagePipe& pipe, const ipc::Message& req)
     return res;
 }
 
-#if LASS_PLATFORM_TYPE != LASS_PLATFORM_TYPE_WIN32
-
-void sendInterrupts(util::experimental::Subprocess* child)
-{
-    while (child->isRunning())
-    {
-        util::Thread::sleep(200);
-        child->sendSignal(SIGUSR1);
-    }
-}
-
-#endif
-
 void runScenario(unsigned long msecSleepParent, unsigned long msecSleepChild)
 {
     TMessagePipe pipe;
@@ -112,9 +101,13 @@ void runScenario(unsigned long msecSleepParent, unsigned long msecSleepChild)
     child.run();
 
 #if LASS_PLATFORM_TYPE != LASS_PLATFORM_TYPE_WIN32
-    std::unique_ptr<util::Thread> interrupter(util::threadFun(
-        sendInterrupts, &child, util::threadJoinable));
-    interrupter->run();
+    std::jthread interrupter([&child](std::stop_token stop) {
+        while (!stop.stop_requested())
+        {
+            util::Thread::sleep(200);
+            child.sendSignal(SIGUSR1);
+        }
+    });
 #endif
 
     util::Thread::sleep(msecSleepParent);
@@ -206,12 +199,13 @@ void runScenario(unsigned long msecSleepParent, unsigned long msecSleepChild)
 
     util::Thread::sleep(msecSleepParent);
 
+#if LASS_PLATFORM_TYPE != LASS_PLATFORM_TYPE_WIN32
+    interrupter.request_stop();
+    interrupter.join();
+#endif
+
     LASS_COUT << "Parent: Joining child...\n";
     LASS_TEST_CHECK_EQUAL(child.join(), 0);
-
-#if LASS_PLATFORM_TYPE != LASS_PLATFORM_TYPE_WIN32
-    interrupter->join();
-#endif
 }
 
 }
