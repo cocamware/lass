@@ -23,7 +23,7 @@
  *	The Original Developer is the Initial Developer.
  *	
  *	All portions of the code written by the Initial Developer are:
- *	Copyright (C) 2004-2025 the Initial Developer.
+ *	Copyright (C) 2004-2026 the Initial Developer.
  *	All Rights Reserved.
  *	
  *	Contributor(s):
@@ -44,6 +44,7 @@
 #include "../lass/util/atomic.h"
 #include "../lass/util/thread_fun.h"
 #include "../lass/num/basic_types.h"
+#include <latch>
 
 #if LASS_COMPILER_TYPE == LASS_COMPILER_TYPE_MSVC
 #	pragma warning(disable: 4996) // 'deprecated-declaration': deprecation-message (or "was declared deprecated")
@@ -147,12 +148,9 @@ void testUtilAtomicAdjacentCas()
 }
 
 template <typename T>
-void countingThread(volatile T* counter, T times, volatile bool* startFlag, util::Condition* startCondition)
+void countingThread(volatile T* counter, T times, std::latch* startLatch)
 {
-	while (!*startFlag)
-	{
-		startCondition->wait(500);
-	}
+	startLatch->arrive_and_wait();
 	for (T k = 0; k < times; ++k)
 	{
 		T expected, desired;
@@ -176,17 +174,13 @@ void testUtilAtomicMultithreadedCounter()
 	const T timesPerThread = static_cast<T>(times / numThreads);
 	times = static_cast<T>(timesPerThread * numThreads);
 	
-	volatile bool startFlag = false;
-	util::Condition startCondition;
+	std::latch startLatch(static_cast<std::ptrdiff_t>(numThreads));
 	std::vector<ThreadPtr> threads;
 	for (size_t k = 0; k < numThreads; ++k)
 	{
-		threads.push_back(ThreadPtr(util::threadFun( util::bind( &countingThread<T>, &counter, timesPerThread, &startFlag, &startCondition ), util::threadJoinable ) ));
+		threads.push_back(ThreadPtr(util::threadFun( util::bind( &countingThread<T>, &counter, timesPerThread, &startLatch ), util::threadJoinable ) ));
 		threads[k]->run();
-	}
-	startFlag = true;
-	startCondition.broadcast();
-	
+	}	
 	for (size_t k = 0; k < numThreads; ++k)
 	{
 		threads[k]->join();
