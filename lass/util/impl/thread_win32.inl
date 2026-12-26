@@ -23,7 +23,7 @@
  *	The Original Developer is the Initial Developer.
  *	
  *	All portions of the code written by the Initial Developer are:
- *	Copyright (C) 2004-2024 the Initial Developer.
+ *	Copyright (C) 2004-2026 the Initial Developer.
  *	All Rights Reserved.
  *	
  *	Contributor(s):
@@ -50,6 +50,7 @@
 #include "../bit_manip.h"
 #include "lass_errno.h"
 
+#include <atomic>
 #define NOMINMAX
 #define WIN32_LEAN_AND_MEAN
 #include <process.h>
@@ -672,8 +673,8 @@ private:
 	Condition runCondition_;
 	const char* name_;
 	unsigned id_;
-	volatile bool isJoinable_;
-	volatile bool isCreated_;
+	std::atomic<bool> isJoinable_;
+	std::atomic<bool> isCreated_;
 };
 
 

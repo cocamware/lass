@@ -23,7 +23,7 @@
  *	The Original Developer is the Initial Developer.
  *	
  *	All portions of the code written by the Initial Developer are:
- *	Copyright (C) 2004-2011 the Initial Developer.
+ *	Copyright (C) 2004-2026 the Initial Developer.
  *	All Rights Reserved.
  *	
  *	Contributor(s):
@@ -46,6 +46,7 @@
 #include "../lass/io/binary_i_socket.h"
 #include "../lass/io/binary_o_socket.h"
 #include "../lass/util/thread_fun.h"
+#include <atomic>
 
 namespace lass
 {
@@ -59,7 +60,7 @@ typedef io::Socket::TPort TPort;
 const TPort portBegin = 7331;
 const TPort portEnd = 7431;
 const TPort portError = 666;
-volatile TPort port = 0;
+std::atomic<TPort> port = 0;
 
 const int numberSentServerToClient = 01234;
 const int numberSentClientToServer = 56789;

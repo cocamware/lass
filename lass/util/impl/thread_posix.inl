@@ -23,7 +23,7 @@
  *	The Original Developer is the Initial Developer.
  *	
  *	All portions of the code written by the Initial Developer are:
- *	Copyright (C) 2004-2025 the Initial Developer.
+ *	Copyright (C) 2004-2026 the Initial Developer.
  *	All Rights Reserved.
  *	
  *	Contributor(s):
@@ -48,6 +48,7 @@
 #include "../../stde/extended_string.h"
 #include "lass_errno.h"
 #include <errno.h>
+#include <atomic>
 #ifdef LASS_HAVE_PTHREAD_H
 #	include <pthread.h>
 #endif
@@ -605,8 +606,8 @@ private:
 	TRemoteExceptionBasePtr error_;
 
 	pid_t tid_;
-	volatile bool isJoinable_;
-	volatile bool isCreated_;
+	std::atomic<bool> isJoinable_;
+	std::atomic<bool> isCreated_;
 };
 
 
