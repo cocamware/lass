@@ -23,7 +23,7 @@
  *	The Original Developer is the Initial Developer.
  *	
  *	All portions of the code written by the Initial Developer are:
- *	Copyright (C) 2004-2022 the Initial Developer.
+ *	Copyright (C) 2004-2026 the Initial Developer.
  *	All Rights Reserved.
  *	
  *	Contributor(s):
@@ -53,6 +53,7 @@
 
 #include "stde_common.h"
 #include "../util/allocator.h"
+#include <atomic>
 
 namespace lass
 {
@@ -88,9 +89,8 @@ private:
 	struct node_t
 	{
 		node_t() = default;
-		explicit node_t(value_type* value): next(pointer_t(nullptr, 0)), value(value) {}
-		std::atomic<pointer_t> next;
-		std::atomic<value_type*> value = nullptr;
+		pointer_t next;
+		value_type* value = nullptr;
 	};
 
 	typedef util::AllocatorThrow< util::AllocatorConcurrentFreeList<FixedAllocator> > allocator_t;

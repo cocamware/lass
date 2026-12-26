@@ -170,7 +170,6 @@ typename lock_free_stack<T, A>::node_t*
 lock_free_stack<T, A>::make_node()
 {
 	node_t* node = static_cast<node_t*>(this->allocate());
-	node->next = nullptr;
 	return node;
 }
 
@@ -192,7 +191,7 @@ void lock_free_stack<T, A>::push_node(node_t* node)
 	pointer_t new_top;
 	do
 	{
-		node->next = top.get();
+		std::atomic_ref(node->next).store(top.get(), std::memory_order_relaxed);
 		new_top = pointer_t(node, top.nextTag());
 	}
 	while (!top_.compare_exchange_weak(top, new_top));
@@ -220,7 +219,7 @@ lock_free_stack<T, A>::pop_node()
 		// it's already being reallocated for a new node.
 		// In both cases, it should be safe to read top->next.
 		//
-		next = pointer_t(top->next, top.nextTag());
+		next = pointer_t(std::atomic_ref(top->next).load(std::memory_order_relaxed), top.nextTag());
 	}
 	while (!top_.compare_exchange_weak(top, next));
 	return top.get();

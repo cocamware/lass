@@ -66,11 +66,11 @@ lock_free_queue<T, A>::~lock_free_queue()
 {
 	// head node has no value, but it always exists.
 	pointer_t head = head_.load(std::memory_order_acquire);
-	pointer_t node = head->next.load(std::memory_order_relaxed);
+	pointer_t node = std::atomic_ref(head->next).load(std::memory_order_relaxed);
 	while (node)
 	{
-		pointer_t next = node->next.load(std::memory_order_relaxed);
-		free_value(node->value.load(std::memory_order_relaxed));
+		pointer_t next = std::atomic_ref(node->next).load(std::memory_order_relaxed);
+		free_value(std::atomic_ref(node->value).load(std::memory_order_relaxed));
 		free_node(node.get());
 		node = next;
 	}
@@ -125,7 +125,7 @@ bool lock_free_queue<T, A>::pop(value_type& x)
 	{
 		pointer_t head = head_.load(std::memory_order_acquire);
 		pointer_t tail = tail_.load(std::memory_order_acquire);
-		pointer_t next = head->next.load(std::memory_order_acquire);
+		pointer_t next = std::atomic_ref(head->next).load(std::memory_order_acquire);
 		if (head == head_.load(std::memory_order_acquire))
 		{
 			if (head.get() == tail.get())
@@ -149,7 +149,7 @@ bool lock_free_queue<T, A>::pop(value_type& x)
 				// And in both cases, the compare_exchange_strong that follows will
 				// return false before we try to dereference value.
 				//
-				value_type* value = next->value.load(std::memory_order_acquire);
+				value_type* value = std::atomic_ref(next->value).load(std::memory_order_acquire);
 
 				pointer_t new_head(next.get(), head.nextTag());
 				if (head_.compare_exchange_strong(head, new_head))
@@ -220,13 +220,13 @@ void lock_free_queue<T, A>::push_value(value_type* value)
 	while (true)
 	{
 		tail = tail_.load(std::memory_order_acquire);
-		pointer_t next = tail->next.load(std::memory_order_acquire);
+		pointer_t next = std::atomic_ref(tail->next).load(std::memory_order_acquire);
 		if (tail == tail_.load(std::memory_order_acquire))
 		{
 			if (!next)
 			{
 				pointer_t new_next(node, next.nextTag());
-				if (tail->next.compare_exchange_weak(next, new_next))
+				if (std::atomic_ref(tail->next).compare_exchange_weak(next, new_next))
 				{
 					break;
 				}
@@ -248,16 +248,10 @@ template <typename T, typename A>
 typename lock_free_queue<T, A>::node_t*
 lock_free_queue<T, A>::make_node(value_type* value)
 {
-	void* p = node_allocator_.allocate();
-	try
-	{
-		return new (p) node_t(value);
-	}
-	catch (...)
-	{
-		node_allocator_.deallocate(p);
-		throw;
-	}
+	node_t* node = static_cast<node_t*>(node_allocator_.allocate());
+	std::atomic_ref(node->next).store(pointer_t(nullptr, 0), std::memory_order_relaxed);
+	std::atomic_ref(node->value).store(value, std::memory_order_relaxed);
+	return node;
 }
 	
 
