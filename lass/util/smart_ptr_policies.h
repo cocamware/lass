@@ -23,7 +23,7 @@
  *	The Original Developer is the Initial Developer.
  *	
  *	All portions of the code written by the Initial Developer are:
- *	Copyright (C) 2004-2025 the Initial Developer.
+ *	Copyright (C) 2004-2026 the Initial Developer.
  *	All Rights Reserved.
  *	
  *	Contributor(s):
@@ -381,7 +381,9 @@ protected:
 		if (oldCount == 1)
 		{
 			// we just decremented the last one, so current must be 0.
-			std::atomic_thread_fence(std::memory_order_acquire);
+			// Acquire-load instead of atomic_thread_fence: same semantics, but TSan understands it.
+			[[maybe_unused]] const TCount current = count_->load(std::memory_order_acquire);
+			LASS_ASSERT(current == 0);
 			return true;
 		}
 		return false;
@@ -568,7 +570,9 @@ protected:
 		if (oldCount == 1)
 		{
 			// we just decremented the last one, so current must be 0.
-			std::atomic_thread_fence(std::memory_order_acquire);
+			// Acquire-load instead of atomic_thread_fence: same semantics, but TSan understands it.
+			[[maybe_unused]] const TCount current = refCount.load(std::memory_order_acquire);
+			LASS_ASSERT(current == 0);
 			return true;
 		}
 		return false;
