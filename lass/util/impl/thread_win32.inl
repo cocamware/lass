@@ -525,6 +525,8 @@ public:
 
 	ThreadInternal(Thread& iThread, ThreadKind iKind, const char* name):
 		thread_(iThread),
+		handle_(0),
+		affinity_(0),
 		name_(name),
 		isJoinable_(iKind == threadJoinable),
 		isCreated_(false)
@@ -533,6 +535,10 @@ public:
 	
 	~ThreadInternal()
 	{
+		if (handle_)
+		{
+			CloseHandle(handle_);
+		}
 	}
 	
 	/** run thread.

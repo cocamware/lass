@@ -592,6 +592,7 @@ public:
 		}
 		else
 		{
+			LASS_WARN_CLIB_RC(pthread_detach(pthread_self()));
 			pimpl->thread_.doRun();
 			delete &pimpl->thread_;
 		}
