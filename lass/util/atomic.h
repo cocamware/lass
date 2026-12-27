@@ -23,7 +23,7 @@
  *	The Original Developer is the Initial Developer.
  *	
  *	All portions of the code written by the Initial Developer are:
- *	Copyright (C) 2004-2025 the Initial Developer.
+ *	Copyright (C) 2004-2026 the Initial Developer.
  *	All Rights Reserved.
  *	
  *	Contributor(s):
@@ -49,6 +49,7 @@
 #endif
 
 #include <atomic>
+#include <bit>
 
 #ifdef LASS_PROCESSOR_ARCHITECTURE_x86
 #	if LASS_COMPILER_TYPE == LASS_COMPILER_TYPE_MSVC
@@ -312,20 +313,11 @@ public:
 
 	typedef num::Tuint16 TTag;
 	TaggedPtr() = default;
-	TaggedPtr(T * ptr, TTag tag): bits_((reinterpret_cast<num::Tint64>(ptr) << 16) | (tag & 0xffff)) {}
+	TaggedPtr(T * ptr, TTag tag): bits_((std::bit_cast<num::Tint64>(ptr) << 16) | (tag & 0xffff)) {}
 	TPointer get() const
 	{
-#	if defined(LASS_HAVE_INLINE_ASSEMBLY_GCC) && defined(LASS_PROCESSOR_ARCHITECTURE_x86)
-		TPointer ptr;
-		__asm__ ("sarq $16, %0;" : "=q"(ptr) : "0"(bits_) : "cc");
-		return ptr;
-#	elif LASS_COMPILER_TYPE == LASS_COMPILER_TYPE_MSVC
-		return reinterpret_cast<TPointer>(__ll_rshift(bits_, 16));
-#	else
-		return ((bits_ & 0xa000000000000000) == 0) ?
-			reinterpret_cast<TPointer>(bits_ >> 16) :
-			reinterpret_cast<TPointer>((bits_ >> 16) | 0xffff000000000000);
-#	endif
+		static_assert(num::Tint64(0xfedcba9876543210) >> 16 == num::Tint64(0xfffffedcba987654), "right shift on signed integers is arithmetic in C++20");
+		return std::bit_cast<TPointer>(bits_ >> 16);
 	}
 	TTag tag() const { return static_cast<TTag>(bits_ & 0xffff); }
 	TTag nextTag() const { return static_cast<TTag>(static_cast<size_t>(tag() + 1) & 0xffff); }
