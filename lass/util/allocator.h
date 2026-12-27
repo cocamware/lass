@@ -905,6 +905,10 @@ public:
 			if (!topNode)
 			{
 				void* p = FixedAllocator::allocate();
+				if (!p)
+				{
+					return nullptr;
+				}
 				AllocationNode* node = new(p) AllocationNode();
 				return shift(node);
 			}
@@ -1004,6 +1008,10 @@ public:
 	}
 	void deallocate(void* pointer)
 	{
+		if (!pointer)
+		{
+			return;
+		}
 		Node* p = static_cast<Node*>(pointer);
 		p->next = pool_;
 		pool_ = p;
@@ -1098,6 +1106,10 @@ public:
 private:
 	void* align(void* mem)
 	{
+		if (!mem)
+		{
+			return nullptr;
+		}
 		const num::TuintPtr address = reinterpret_cast<num::TuintPtr>(mem);
 		const unsigned char offset = alignment - (address % alignment);
 		LASS_ASSERT(offset > 0);
@@ -1107,6 +1119,10 @@ private:
 	}
 	void* unalign(void* mem)
 	{
+		if (!mem)
+		{
+			return nullptr;
+		}
 		unsigned char* const aligned = static_cast<unsigned char*>(mem);
 		const unsigned char offset = *(aligned - 1);
 		return aligned - offset;
@@ -1207,17 +1223,29 @@ public:
 	void* allocate(size_t size)
 	{
 		size_t* p = static_cast<size_t*>(VariableAllocator::allocate(size + sizeof(size_t)));
+		if (!p)
+		{
+			return nullptr;
+		}
 		*p = size;
 		return p + 1;
 	}
 	void deallocate(void* mem, size_t size)
 	{
+		if (!mem)
+		{
+			return;
+		}
 		size_t* p = static_cast<size_t*>(mem) - 1;
 		LASS_ASSERT(*p == size);
 		VariableAllocator::deallocate(p, size + sizeof(size_t));
 	}
 	void deallocate(void* mem)
 	{
+		if (!mem)
+		{
+			return;
+		}
 		size_t* p = static_cast<size_t*>(mem) - 1;
 		VariableAllocator::deallocate(p, *p + sizeof(size_t));
 	}
