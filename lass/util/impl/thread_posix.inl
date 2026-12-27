@@ -438,9 +438,10 @@ public:
 		{
 			LASS_THROW("You can run a thread only once");
 		}
+		bool isJoinable = isJoinable_;
 		LASS_ENFORCE_CLIB_RC(pthread_create(
 			&handle_, 0, &ThreadInternal::staticThreadStart, this));
-		while (!isCreated_)
+		while (isJoinable && !isCreated_)
 		{
 			runCondition_.wait(100);
 		}
@@ -591,7 +592,6 @@ public:
 		}
 		else
 		{
-			pimpl->runCondition_.signal();
 			pimpl->thread_.doRun();
 			delete &pimpl->thread_;
 		}

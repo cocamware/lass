@@ -543,7 +543,8 @@ public:
 		{
 			LASS_THROW("You can run a thread only once");
 		}
-		handle_ = (HANDLE) _beginthreadex(NULL, 0, &ThreadInternal::startThread, this, 0, &id_);
+		const bool isJoinable = isJoinable_;
+		handle_ = (HANDLE) _beginthreadex(NULL, 0, &ThreadInternal::startThread, this, CREATE_SUSPENDED, &id_);
 		if (handle_ == 0)
 		{
 			const int errnum = lass_errno();
@@ -553,7 +554,11 @@ public:
 		{
 			setThreadName(id_, name_);
 		}
-		runCondition_.wait();
+		LASS_ENFORCE(ResumeThread(handle_) != static_cast<DWORD>(-1));
+		if (isJoinable)
+		{
+			runCondition_.wait();
+		}
 	}
 
 	bool isJoinable() const
@@ -652,7 +657,6 @@ public:
 		}
 		else
 		{
-			pimpl->runCondition_.signal();
 			pimpl->thread_.doRun();
 			delete &pimpl->thread_;
 		}
