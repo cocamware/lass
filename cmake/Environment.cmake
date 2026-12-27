@@ -97,7 +97,7 @@ if(Python_Development_FOUND)
 		if(NOT DEFINED ${VARIABLE})
 			if (NOT DEFINED _${VARIABLE} OR NOT Python_EXECUTABLE STREQUAL _${VARIABLE}_EXECUTABLE)
 				message(STATUS "Looking for ${what}")
-				execute_process(COMMAND "${Python_EXECUTABLE}" -c "import sys, sysconfig; sys.stdout.write(${query})"
+				execute_process(COMMAND "${Python_EXECUTABLE}" -c "import sys, sysconfig, re; sys.stdout.write(${query})"
 					RESULT_VARIABLE _result
 					OUTPUT_VARIABLE _value
 					ERROR_VARIABLE _error
@@ -125,6 +125,8 @@ if(Python_Development_FOUND)
 	if (DEFINED Python_FREE_THREADED AND (Python_FREE_THREADED OR Lass_PY_GIL_DISABLED) AND NOT (Python_FREE_THREADED AND Lass_PY_GIL_DISABLED))
 		message(SEND_ERROR "value of Python_FREE_THREADED=${Python_FREE_THREADED} does not correspond with Lass_PY_GIL_DISABLED=${Lass_PY_GIL_DISABLED}")
 	endif()
+	_lass_python_query(Lass_PY_THREAD_SANITIZER "Python thread sanitizer"
+		"str(int('--with-thread-sanitizer' in (sysconfig.get_config_var('CONFIG_ARGS') or '') or '-fsanitize=thread' in (sysconfig.get_config_var('CFLAGS') or '')))")
 
 	if (LASS_PY_GIL_DISABLED AND Python_VERSION VERSION_LESS "3.14.0")
 		message(SEND_ERROR "Lass does not support free-threaded Python < 3.14")

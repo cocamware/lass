@@ -165,4 +165,8 @@ if (Lass_WITH_STUBGEN)
 	)
 	add_test(NAME "test_python_mypy" COMMAND "${_venv_python}" -m mypy ${_python_files})
 	add_test(NAME "test_python_ruff" COMMAND "${_venv_python}" -m ruff check ${_python_files})
+
+	if (Lass_PY_THREAD_SANITIZER )
+		set_tests_properties("test_python_mypy" PROPERTIES DISABLED TRUE)
+	endif()
 endif()
