@@ -40,6 +40,8 @@
  *	*** END LICENSE INFORMATION ***
  */
 
+#include <type_traits>
+
 namespace lass
 {
 namespace stde
@@ -248,8 +250,13 @@ template <typename T, typename A>
 typename lock_free_queue<T, A>::node_t*
 lock_free_queue<T, A>::make_node(value_type* value)
 {
+	// Don't reset the tag of next, bump it instead. A stale push may still try to CAS tail->next it has read in this
+	// node's previous life. Since AllocatorConcurrentFreeList keeps its own link outside the node, recycled nodes still
+	// have the old next of which we can get the old tag. AllocatorZeroFill will make sure all fresh, unrecycled nodes
+	// still start at zero.
 	node_t* node = static_cast<node_t*>(node_allocator_.allocate());
-	std::atomic_ref(node->next).store(pointer_t(nullptr, 0), std::memory_order_relaxed);
+	std::atomic_ref next = std::atomic_ref(node->next);
+	next.store(pointer_t(nullptr, next.load(std::memory_order_relaxed).nextTag()), std::memory_order_relaxed);
 	std::atomic_ref(node->value).store(value, std::memory_order_relaxed);
 	return node;
 }
@@ -259,7 +266,8 @@ lock_free_queue<T, A>::make_node(value_type* value)
 template <typename T, typename A>
 void lock_free_queue<T, A>::free_node(node_t* node)
 {
-	node->~node_t();
+	// No ~node_t(): make_node reads the old next back from the recycled node.
+	static_assert(std::is_trivially_destructible_v<node_t>);
 	node_allocator_.deallocate(node);
 }
 

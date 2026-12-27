@@ -92,6 +92,7 @@
 #include "../meta/bool.h"
 
 #include <cstddef>
+#include <cstring>
 
 namespace lass
 {
@@ -1254,6 +1255,39 @@ public:
 		FixedAllocator::deallocate(p);
 	}
 };
+
+
+
+/** Zero-fill allocated memory
+ *	@arg concept: FixedAllocator
+ *  @ingroup Allocator
+ */
+template 
+<
+	typename FixedAllocator = AllocatorFixed<AllocatorMalloc>
+>
+class AllocatorZeroFill: public FixedAllocator
+{
+public:
+	AllocatorZeroFill(size_t size):
+		FixedAllocator(size),
+		size_(size)
+	{
+	}
+	void* allocate()
+	{
+		void* p = FixedAllocator::allocate();
+		if (p)
+		{
+			std::memset(p, 0, size_);
+		}
+		return p;
+	}
+private:
+	size_t size_;
+};
+
+
 
 }
 }

@@ -93,7 +93,11 @@ private:
 		value_type* value = nullptr;
 	};
 
-	typedef util::AllocatorThrow< util::AllocatorConcurrentFreeList<FixedAllocator> > allocator_t;
+	typedef util::AllocatorThrow< util::AllocatorConcurrentFreeList<FixedAllocator> > value_allocator_t;
+	typedef util::AllocatorThrow<
+			util::AllocatorConcurrentFreeList<
+				util::AllocatorZeroFill<FixedAllocator>
+			> > node_allocator_t;
 
 	lock_free_queue(const lock_free_queue&);
 	lock_free_queue& operator=(const lock_free_queue&);
@@ -106,8 +110,8 @@ private:
 
 	alignas(LASS_LOCK_FREE_ALIGNMENT) std::atomic<pointer_t> head_;
 	alignas(LASS_LOCK_FREE_ALIGNMENT) std::atomic<pointer_t> tail_;
-	allocator_t node_allocator_;
-	allocator_t value_allocator_;
+	node_allocator_t node_allocator_;
+	value_allocator_t value_allocator_;
 };
 
 }
