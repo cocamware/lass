@@ -224,7 +224,7 @@ void atomicLock(std::atomic<T>& semaphore)
 	// memory order is not about the atomic variable itself. It's about
 	// loads and stores on _other_ locations, and there are none of these
 	// inside the loop. https://stackoverflow.com/q/58635264
-	T current = semaphore.load(std::memory_order_acquire);
+	T current = semaphore.load(std::memory_order_relaxed);
 	do
 	{
 		while (!current)
@@ -235,7 +235,7 @@ void atomicLock(std::atomic<T>& semaphore)
 		LASS_ASSERT(current >= 0);
 	}
 	while (!semaphore.compare_exchange_weak(current, current - 1,
-		std::memory_order_release, std::memory_order_relaxed));
+		std::memory_order_acquire, std::memory_order_relaxed));
 }
 
 
@@ -249,7 +249,7 @@ bool atomicTryLock(std::atomic<T>& semaphore)
 	// memory order is not about the atomic variable itself. It's about
 	// loads and stores on _other_ locations, and there are none of these
 	// inside the loop. https://stackoverflow.com/q/58635264
-	T current = semaphore.load(std::memory_order_acquire);
+	T current = semaphore.load(std::memory_order_relaxed);
 	do
 	{
 		LASS_ASSERT(current >= 0);
@@ -259,7 +259,7 @@ bool atomicTryLock(std::atomic<T>& semaphore)
 		}
 	}
 	while (!semaphore.compare_exchange_weak(current, current - 1,
-		std::memory_order_release, std::memory_order_relaxed));
+		std::memory_order_acquire, std::memory_order_relaxed));
 	return true;
 }
 
@@ -270,7 +270,7 @@ bool atomicTryLock(std::atomic<T>& semaphore)
 template <typename T>
 void atomicUnlock(std::atomic<T>& semaphore)
 {
-	semaphore.fetch_add(1, std::memory_order_acq_rel);
+	semaphore.fetch_add(1, std::memory_order_release);
 }
 
 

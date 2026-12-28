@@ -189,6 +189,81 @@ void testUtilAtomicMultithreadedCounter()
 	LASS_TEST_CHECK_EQUAL(counter, times);
 }
 
+void atomicLockThread(std::atomic<int>* semaphore, size_t* counter, size_t times, std::latch* startLatch)
+{
+	startLatch->arrive_and_wait();
+	for (size_t k = 0; k < times; ++k)
+	{
+		util::atomicLock(*semaphore);
+		++(*counter);
+		util::atomicUnlock(*semaphore);
+	}
+}
+
+void testUtilAtomicLock()
+{
+	typedef util::SharedPtr<util::ThreadFun> ThreadPtr;
+	const size_t numThreads = std::max<size_t>(util::numberOfAvailableProcessors(), 2);
+	const size_t timesPerThread = 10000;
+
+	std::atomic<int> semaphore = 1;
+	size_t counter = 0;
+
+	std::latch startLatch(static_cast<std::ptrdiff_t>(numThreads));
+	std::vector<ThreadPtr> threads;
+	for (size_t k = 0; k < numThreads; ++k)
+	{
+		threads.push_back(ThreadPtr(util::threadFun( util::bind( &atomicLockThread, &semaphore, &counter, timesPerThread, &startLatch ), util::threadJoinable ) ));
+		threads[k]->run();
+	}	
+	for (size_t k = 0; k < numThreads; ++k)
+	{
+		threads[k]->join();
+	}
+	
+	LASS_TEST_CHECK_EQUAL(counter, numThreads * timesPerThread);
+	LASS_TEST_CHECK_EQUAL(semaphore.load(), 1);
+}
+
+void atomicTryLockThread(std::atomic<int>* semaphore, size_t* counter, size_t times, std::latch* startLatch)
+{
+	startLatch->arrive_and_wait();
+	for (size_t k = 0; k < times; ++k)
+	{
+		while (!util::atomicTryLock(*semaphore))
+		{
+			util::Thread::yield();
+		}
+		++(*counter);
+		util::atomicUnlock(*semaphore);
+	}
+}
+
+void testUtilAtomicTryLock()
+{
+	typedef util::SharedPtr<util::ThreadFun> ThreadPtr;
+	const size_t numThreads = std::max<size_t>(util::numberOfAvailableProcessors(), 2);
+	const size_t timesPerThread = 10000;
+
+	std::atomic<int> semaphore = 1;
+	size_t counter = 0;
+
+	std::latch startLatch(static_cast<std::ptrdiff_t>(numThreads));
+	std::vector<ThreadPtr> threads;
+	for (size_t k = 0; k < numThreads; ++k)
+	{
+		threads.push_back(ThreadPtr(util::threadFun( util::bind( &atomicTryLockThread, &semaphore, &counter, timesPerThread, &startLatch ), util::threadJoinable ) ));
+		threads[k]->run();
+	}	
+	for (size_t k = 0; k < numThreads; ++k)
+	{
+		threads[k]->join();
+	}
+	
+	LASS_TEST_CHECK_EQUAL(counter, numThreads * timesPerThread);
+	LASS_TEST_CHECK_EQUAL(semaphore.load(), 1);
+}
+
 }
 
 TUnitTest test_util_atomic()
@@ -225,6 +300,9 @@ TUnitTest test_util_atomic()
 	result.push_back(LASS_TEST_CASE(testUtilAtomicMultithreadedCounter<num::Tuint16>));
 	result.push_back(LASS_TEST_CASE(testUtilAtomicMultithreadedCounter<num::Tuint32>));
 	result.push_back(LASS_TEST_CASE(testUtilAtomicMultithreadedCounter<num::Tuint64>));
+
+	result.push_back(LASS_TEST_CASE(testUtilAtomicLock));
+	result.push_back(LASS_TEST_CASE(testUtilAtomicTryLock));
 
 	return result;
 }
