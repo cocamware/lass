@@ -71,7 +71,7 @@ namespace lass
 namespace test
 {
 
-void testStdeVectorMap()
+void testStdeVectorMapPart1()
 {
 	using TVectorMap = stde::vector_map<std::string, std::string>;
 	using size_type = TVectorMap::size_type;
@@ -240,6 +240,24 @@ void testStdeVectorMap()
 		LASS_TEST_CHECK_EQUAL(map[bar], BAR);
 		LASS_TEST_CHECK_EQUAL(map["baz"], "BAZ");
 	}
+}
+
+void testStdeVectorMapPart2()
+{
+	using TVectorMap = stde::vector_map<std::string, std::string>;
+	using size_type = TVectorMap::size_type;
+
+	const std::string foo{ "foo" };
+	const std::string FOO{ "FOO" };
+	const TVectorMap::value_type foo_FOO{ foo, FOO };
+	const std::string bar{ "bar" };
+	const std::string BAR{ "BAR" };
+	const TVectorMap::value_type bar_BAR{ bar, BAR };
+	const std::string baz = "baz";
+	const std::string BAZ = "BAZ";
+	const TVectorMap::value_type baz_BAZ{ baz, BAZ };
+	const TVectorMap::value_type spam_SPAM("spam", "SPAM");
+	const TVectorMap::value_type ham_HAM("ham", "HAM");
 
 	{
 		// insert lvalue
@@ -688,7 +706,8 @@ void testStdeVectorMap()
 TUnitTest test_stde_vector_map()
 {
 	return TUnitTest({
-		LASS_TEST_CASE(testStdeVectorMap),
+		LASS_TEST_CASE(testStdeVectorMapPart1),
+		LASS_TEST_CASE(testStdeVectorMapPart2),
 		});
 }
 
