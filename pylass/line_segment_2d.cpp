@@ -30,7 +30,7 @@ namespace quad_tree
 {
 
 
-LineSegment2D::LineSegment2D(const TPoint& iHead, const TPoint& iTail, const TPyObjectPtr& iValue):
+LineSegment2D::LineSegment2D(const TPoint& iHead, const TPoint& iTail, const TPyObjPtr& iValue):
 	segment_( TLineSegment(iHead, iTail) ),
 	value_(iValue)
 {
@@ -55,7 +55,7 @@ const LineSegment2D::TLineSegment& LineSegment2D::segment() const
 	return segment_;
 }
 
-const TPyObjectPtr& LineSegment2D::value() const
+const TPyObjPtr& LineSegment2D::value() const
 {
 	return value_;
 }

@@ -23,7 +23,7 @@
  *  The Original Developer is the Initial Developer.
  *
  *  All portions of the code written by the Initial Developer are:
- *  Copyright (C) 2023-2026 the Initial Developer.
+ *  Copyright (C) 2023-2027 the Initial Developer.
  *  All Rights Reserved.
  *
  *  Contributor(s):
@@ -267,9 +267,9 @@ private:
 	template <typename U>
 	struct Impl<U, false>
 	{
-		typedef typename PyObjectPtr<U>::Type TPyClassPtr;
+		typedef PyPtr<U> TPyClassPtr;
 		typedef TPyClassPtr TCppClassPtr;
-		typedef typename PyObjectPtr<const U>::Type TConstCppClassPtr;
+		typedef PyPtr<const U> TConstCppClassPtr;
 		typedef U TCppClass;
 		static int getObject(U* obj, TPyClassPtr& value)
 		{
@@ -685,7 +685,7 @@ public:
 	typedef typename PointerTraits::template Rebind<const ShadoweeType>::Type TConstPointerTraits;
 	typedef typename TPointerTraits::TPtr TShadoweePtr;
 	typedef typename TConstPointerTraits::TPtr TConstShadoweePtr;
-	typedef typename PyObjectPtr<ShadowType>::Type TShadowPtr;
+	typedef PyPtr<ShadowType> TShadowPtr;
 
 	static TShadowPtr make(const TShadoweePtr& shadowee)
 	{
@@ -754,7 +754,7 @@ public:
 	typedef typename PointerTraits::template Rebind<const ShadoweeType>::Type TConstPointerTraits;
 	typedef typename TPointerTraits::TPtr TShadoweePtr;
 	typedef typename TConstPointerTraits::TPtr TConstShadoweePtr;
-	typedef typename PyObjectPtr<ShadowType>::Type TShadowPtr;
+	typedef PyPtr<ShadowType> TShadowPtr;
 
 	const TShadoweePtr cppObject() const
 	{
@@ -839,7 +839,7 @@ typename ShadowClass<S, T, PyObjectPlus, PT>::TDerivedMakers* ShadowClass<S, T, 
  * 
  *  If @a ShadoweeType is _not_ a shadowed type, but is instead a direct export and 
  *  derives directly or indirectly from lass::python::PyObjectPlus, then the pointer
- *  type is simply `lass::python::PyObjectPtr<ShadoweeType>::Type`.
+ *  type is simply `lass::python::PyPtr<ShadoweeType>`.
  */
 template <typename ShadoweeType>
 using ShadoweePtr = std::conditional_t<std::is_const_v<ShadoweeType>,

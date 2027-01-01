@@ -23,7 +23,7 @@
  *	The Original Developer is the Initial Developer.
  *	
  *	All portions of the code written by the Initial Developer are:
- *	Copyright (C) 2004-2026 the Initial Developer.
+ *	Copyright (C) 2004-2027 the Initial Developer.
  *	All Rights Reserved.
  *	
  *	Contributor(s):
@@ -2000,7 +2000,7 @@ $[
  *      void operator()(int number);
  *      int getInt() const;
  *  };
- *  using TMenuPtr = PyObjectPtr<Menu>::Type;
+ *  using TMenuPtr = PyPtr<Menu>;
  *
  *  void sausage(const Menu& self, int a);
  *  void moreBacon(Menu* self, std::complex<double> c);
@@ -4418,7 +4418,7 @@ $[
  *
  *  ```cpp
  *  class Parrot;
- *  using TParrotPtr = lass::python::PyObjectPtr<Parrot>::Type;
+ *  using TParrotPtr = lass::python::PyPtr<Parrot>;
  *
  *  class Parrot
  *  {
@@ -4578,7 +4578,7 @@ $[
  *  Export factory functions as Python class constructors. These macros allow C++ functions that
  *  return instances of a class to be used as Python constructors. This is useful when you need
  *  special construction logic or when the actual constructor is not accessible from Python. The
- *  functions must return an instance of the target class, preferably as a PyObjectPtr for Python-
+ *  functions must return an instance of the target class, preferably as a PyPtr for Python-
  *  aware classes, or as a ShadoweePtr for shadow classes.
  *
  *  | Form                            | Fixed parameters              | Adds parameters                     |

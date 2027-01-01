@@ -23,7 +23,7 @@
  *	The Original Developer is the Initial Developer.
  *	
  *	All portions of the code written by the Initial Developer are:
- *	Copyright (C) 2004-2026 the Initial Developer.
+ *	Copyright (C) 2004-2027 the Initial Developer.
  *	All Rights Reserved.
  *	
  *	Contributor(s):
@@ -56,7 +56,7 @@ namespace impl
  */
 PyObject* buildIndexVertex(size_t iVertex, size_t iNormal, size_t iUv)
 {
-	python::PyObjectPtr<PyObject>::Type tuple;
+	python::TPyObjPtr tuple;
 	
 	LASS_ASSERT(iVertex != prim::IndexTriangle::null());
 	if (iNormal == prim::IndexTriangle::null())

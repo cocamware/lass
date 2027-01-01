@@ -40,7 +40,7 @@ PY_CLASS_METHOD(QuadTree2D, averageDepth)
 
 PY_DECLARE_CLASS(LineSegment2D)
 PY_CLASS_INNER_CLASS( QuadTree2D, LineSegment2D )
-PY_CLASS_CONSTRUCTOR_3(LineSegment2D, const LineSegment2D::TPoint&, const LineSegment2D::TPoint&, const TPyObjectPtr&)
+PY_CLASS_CONSTRUCTOR_3(LineSegment2D, const LineSegment2D::TPoint&, const LineSegment2D::TPoint&, const TPyObjPtr&)
 PY_CLASS_MEMBER_R(LineSegment2D, tail)
 PY_CLASS_MEMBER_R(LineSegment2D, head)
 PY_CLASS_MEMBER_R(LineSegment2D, value)

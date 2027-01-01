@@ -23,7 +23,7 @@
  *	The Original Developer is the Initial Developer.
  *	
  *	All portions of the code written by the Initial Developer are:
- *	Copyright (C) 2004-2025 the Initial Developer.
+ *	Copyright (C) 2004-2027 the Initial Developer.
  *	All Rights Reserved.
  *	
  *	Contributor(s):
@@ -119,7 +119,7 @@ struct ArgumentTraitsBuiltin<const T&>: ArgumentTraitsBuiltin<T>
 template <typename T>
 struct ArgumentTraitsPyObject
 {
-	typedef python::NoNone< typename PyObjectPtr<T>::Type > TStorage;
+	typedef python::NoNone< PyPtr<T> > TStorage;
 	static const T& arg(const TStorage& storage) { return *storage.reference(); }
 };
 
@@ -129,7 +129,7 @@ struct ArgumentTraitsPyObject
 template <typename T>
 struct ArgumentTraitsPyObject<T*>
 {
-	typedef typename PyObjectPtr<T>::Type TStorage;
+	typedef PyPtr<T> TStorage;
 	static T* arg(const TStorage& storage) { return storage.get(); }
 };
 
@@ -139,17 +139,17 @@ struct ArgumentTraitsPyObject<T*>
 template <typename T>
 struct ArgumentTraitsPyObject<T&>
 {
-	typedef python::NoNone< typename PyObjectPtr<T>::Type > TStorage;
+	typedef python::NoNone< PyPtr<T> > TStorage;
 	static T& arg(const TStorage& storage) { return *storage.reference(); }
 };
 
-/** by PyObjectPtr.
+/** by PyPtr<T>.
  *  @ingroup Python
  */
 template <typename T>
-struct ArgumentTraitsPyObject< util::SharedPtr<T, PyObjectStorage, PyObjectCounter> >
+struct ArgumentTraitsPyObject< PyPtr<T> >
 {
-	typedef typename PyObjectPtr<T>::Type TStorage;
+	typedef PyPtr<T> TStorage;
 	static const TStorage& arg(const TStorage& storage) { return storage; }
 };
 

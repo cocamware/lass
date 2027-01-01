@@ -31,7 +31,7 @@ namespace kd_tree
 
 
 
-Vertex2D::Vertex2D(const TPoint& iPosition, const TPyObjectPtr& iValue):
+Vertex2D::Vertex2D(const TPoint& iPosition, const TPyObjPtr& iValue):
 	position_(iPosition),
 	value_(iValue)
 {
@@ -46,7 +46,7 @@ const Vertex2D::TPoint& Vertex2D::position() const
 	return position_;
 }
 
-const TPyObjectPtr& Vertex2D::value() const
+const TPyObjPtr& Vertex2D::value() const
 {
 	return value_;
 }

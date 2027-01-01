@@ -33,7 +33,7 @@ namespace kd_tree
 {
 
 using namespace lass;
-typedef python::PyObjectPtr<PyObject>::Type TPyObjectPtr;
+using lass::python::TPyObjPtr;
 
 class Vertex2D: public python::PyObjectPlus
 {
@@ -42,19 +42,19 @@ public:
 
 	typedef lass::prim::Point2D<double> TPoint;
 
-	Vertex2D(const TPoint& iPosition, const TPyObjectPtr& iValue);
+	Vertex2D(const TPoint& iPosition, const TPyObjPtr& iValue);
 	~Vertex2D();
 
 	const TPoint& position() const;
-	const TPyObjectPtr& value() const;
+	const TPyObjPtr& value() const;
 
 private:
 
 	TPoint position_;
-	TPyObjectPtr value_;
+	TPyObjPtr value_;
 };
 
-typedef util::SharedPtr<Vertex2D, python::PyObjectStorage, python::PyObjectCounter> TVertex2DPtr;
+typedef python::PyPtr<Vertex2D> TVertex2DPtr;
 
 }
 

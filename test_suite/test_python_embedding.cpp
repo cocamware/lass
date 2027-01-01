@@ -23,7 +23,7 @@
  *	The Original Developer is the Initial Developer.
  *	
  *	All portions of the code written by the Initial Developer are:
- *	Copyright (C) 2004-2026 the Initial Developer.
+ *	Copyright (C) 2004-2027 the Initial Developer.
  *	All Rights Reserved.
  *	
  *	Contributor(s):
@@ -62,6 +62,10 @@ namespace lass
 {
 namespace test
 {
+
+static_assert(std::is_same_v<python::PyObjectPtr<Bar>::Type, python::PyPtr<Bar>>);
+static_assert(std::is_same_v<python::PyObjectPtr<const Bar>::Type, python::PyPtr<const Bar>>);
+static_assert(std::is_same_v<python::PyObjectPtr<PyObject>::Type, python::PyPtr<PyObject>>);
 
 void testPythonUtils()
 {
@@ -107,7 +111,7 @@ void testPythonEmbedding()
 
 void testPythonCasts()
 {
-	using TDerivedBarPtr = python::PyObjectPtr<DerivedBar>::Type;
+	using TDerivedBarPtr = python::PyPtr<DerivedBar>;
 
 	initPythonEmbedding();
 	python::DetachThreadState detach;  // we want to test that everything works outside the GIL.

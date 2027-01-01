@@ -37,7 +37,8 @@
 namespace quad_tree
 {
 
-	using namespace lass;
+using namespace lass;
+using lass::python::TPyObjPtr;
 
 
 class LineSegment2DTraits
@@ -56,7 +57,7 @@ public:
 	typedef prim::Aabb2D<TPoint::TValue> TAabb;
 	typedef prim::Vector2D<TPoint::TValue> TVector;
 	typedef prim::Ray2D<TPoint::TValue> TRay;
-	typedef TPyObjectPtr TInfo;
+	typedef TPyObjPtr TInfo;
 
 	static TAabb aabbEmpty() { TAabb temp; temp.clear(); return temp; }
 	static TAabb aabbJoin( const TAabb& a, const TAabb& b ) { return a+b; }

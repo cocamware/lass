@@ -28,7 +28,7 @@
 
 #include "pylass_common.h"
 
-typedef lass::python::PyObjectPtr<PyObject>::Type TPyPtr;
+typedef lass::python::TPyObjPtr TPyPtr;
 
 class Containers : public lass::python::PyObjectPlus
 {

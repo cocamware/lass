@@ -23,7 +23,7 @@
  *	The Original Developer is the Initial Developer.
  *	
  *	All portions of the code written by the Initial Developer are:
- *	Copyright (C) 2004-2026 the Initial Developer.
+ *	Copyright (C) 2004-2027 the Initial Developer.
  *	All Rights Reserved.
  *	
  *	Contributor(s):
@@ -295,10 +295,10 @@ template
 >
 struct ShadowTraitsContainer
 {
-	typedef typename PyObjectPtr<ShadowType>::Type TPyClassPtr;
+	typedef PyPtr<ShadowType> TPyClassPtr;
 	typedef ShadowType TCppClass;
 	typedef TPyClassPtr TCppClassPtr;
-	typedef typename PyObjectPtr<const ShadowType>::Type TConstCppClassPtr;
+	typedef PyPtr<const ShadowType> TConstCppClassPtr;
 
 	template <typename Container> static int getObject(PyObject* obj, util::SharedPtr<Container>& container)
 	{

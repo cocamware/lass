@@ -23,7 +23,7 @@
  *	The Original Developer is the Initial Developer.
  *	
  *	All portions of the code written by the Initial Developer are:
- *	Copyright (C) 2004-2026 the Initial Developer.
+ *	Copyright (C) 2004-2027 the Initial Developer.
  *	All Rights Reserved.
  *	
  *	Contributor(s):
@@ -172,7 +172,7 @@ namespace impl
 	};
 
 	class Map;
-	typedef PyObjectPtr<Map>::Type TMapPtr;
+	typedef PyPtr<Map> TMapPtr;
 
 	/** Map.  Object for interfacing maps with Python 
 	*/

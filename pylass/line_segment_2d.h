@@ -33,7 +33,7 @@ namespace quad_tree
 {
 
 using namespace lass;
-typedef python::PyObjectPtr<PyObject>::Type TPyObjectPtr;
+using lass::python::TPyObjPtr;
 
 class LineSegment2D: public python::PyObjectPlus
 {
@@ -43,21 +43,21 @@ public:
 	typedef lass::prim::Point2D<double> TPoint;
 	typedef lass::prim::LineSegment2D<double> TLineSegment;
 
-	LineSegment2D(const TPoint& iPosition, const TPoint& iTo, const TPyObjectPtr& iValue);
+	LineSegment2D(const TPoint& iPosition, const TPoint& iTo, const TPyObjPtr& iValue);
 	~LineSegment2D();
 
 	const TPoint& head() const;
 	const TPoint& tail() const;
 	const TLineSegment& segment() const;
-	const TPyObjectPtr& value() const;
+	const TPyObjPtr& value() const;
 
 private:
 
 	TLineSegment segment_;
-	TPyObjectPtr value_;
+	TPyObjPtr value_;
 };
 
-typedef util::SharedPtr<LineSegment2D, python::PyObjectStorage, python::PyObjectCounter> TLineSegment2DPtr;
+typedef python::PyPtr<LineSegment2D> TLineSegment2DPtr;
 
 }
 

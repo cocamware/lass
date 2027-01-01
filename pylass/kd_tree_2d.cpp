@@ -36,7 +36,7 @@ PY_CLASS_METHOD(KdTree2D, rangeSearch)
 
 PY_DECLARE_CLASS(Vertex2D)
 PY_CLASS_INNER_CLASS( KdTree2D, Vertex2D )
-PY_CLASS_CONSTRUCTOR_2(Vertex2D, const Vertex2D::TPoint&, const TPyObjectPtr&)
+PY_CLASS_CONSTRUCTOR_2(Vertex2D, const Vertex2D::TPoint&, const TPyObjPtr&)
 PY_CLASS_MEMBER_R(Vertex2D, position)
 PY_CLASS_MEMBER_R(Vertex2D, value)
 

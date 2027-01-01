@@ -40,7 +40,7 @@ struct ObjectTraits:
 		prim::Ray2D<double>
 	>
 {
-	typedef python::PyObjectPtr<PyObject>::Type TObject;
+	typedef python::TPyObjPtr TObject;
 	typedef std::vector<TObject>::const_iterator TObjectIterator;		/**< iterator to object */
 	typedef const TObject& TObjectReference;	/**< reference to object */
 	typedef void TInfo;
@@ -138,7 +138,7 @@ class AabbTree2D: public python::PyObjectPlus
 {
 	PY_HEADER(python::PyObjectPlus)
 public:
-	typedef python::PyObjectPtr<PyObject>::Type TObject;
+	typedef python::TPyObjPtr TObject;
 	typedef std::vector<TObject> TObjects;
 	typedef spat::AabbTree<TObject, ObjectTraits> TTree;
 

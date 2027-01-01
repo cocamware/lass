@@ -23,7 +23,7 @@
  *	The Original Developer is the Initial Developer.
  *	
  *	All portions of the code written by the Initial Developer are:
- *	Copyright (C) 2004-2023 the Initial Developer.
+ *	Copyright (C) 2004-2027 the Initial Developer.
  *	All Rights Reserved.
  *	
  *	Contributor(s):
@@ -282,8 +282,8 @@ public:
  *  @ingroup Enforcers
  *  @param t_DestPyObjectPtr
  *		the type of python shared pointer to be casted to. 
- *		So if you want to cast to @c PyObjectPtr<Foo>::Type, @a t_DestPyObjectPtr should
- *		be @c PyObjectPtr<Foo>::Type.
+ *		So if you want to cast to @c PyPtr<Foo>, @a t_DestPyObjectPtr should
+ *		be @c PyPtr<Foo>.
  *  @param v_pyObjectPtr
  *		a python shared pointer to be casted.
  */

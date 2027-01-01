@@ -23,7 +23,7 @@
  *	The Original Developer is the Initial Developer.
  *	
  *	All portions of the code written by the Initial Developer are:
- *	Copyright (C) 2004-2026 the Initial Developer.
+ *	Copyright (C) 2004-2027 the Initial Developer.
  *	All Rights Reserved.
  *	
  *	Contributor(s):
@@ -202,25 +202,67 @@ protected:
 
 
 
+/** Smart pointer to a Python object
+ *  @ingroup Python
+ * 
+ *  Holds a strong reference to a Python object. Copying a PyPtr takes a new reference,
+ *  destroying it releases a reference. It can be null.
+ * 
+ *  @tparam T `PyObject` or a class that derives directly or indirectly from PyObjectPlus.
+ *
+ *  For a native C++ class that uses shadow classes, use ShadoweePtr instead.
+ *
+ *  @warning Constructing a PyPtr from a raw pointer _steals_ a reference. Never do that
+ *           with borrowed references: use fromNakedToSharedPtrCast() instead.
+ *
+ *  @par Example:
+ *
+ *  ```cpp
+ *  // PyPtr takes ownership of new references
+ *  PyPtr<Spam> spam(new Spam(42));
+ *  PyPtr<PyObject> list(PyList_New(0));
+ * 
+ *  // borrowed references must explicitly increase their ref count.
+ *  auto item = fromNakedToSharedPtrCast<PyObject>(borrowed);
+ *  ```
+ * 
+ *  @sa TPyObjPtr
+ *  @sa ShadoweePtr
+ *  @sa fromNakedToSharedPtrCast
+ *  @sa fromSharedPtrToNakedCast
+ */
+template <typename T>
+using PyPtr = util::SharedPtr<T, PyObjectStorage, PyObjectCounter>;
+
+
 /** templated "typedef" to a python shared pointer
  *  @ingroup Python
+ * 
+ *  This is the old form of PyPtr, before alias templates were introduced in C++11.
+ * 
+ *  @deprecated Soft deprecated. Do not use for new code. Replace `PyObjectPtr<T>::Type` or
+ *              `typename PyObjectPtr<T>::Type` by `PyPtr<T>`.
+ * 
+ *  @sa PyPtr
  */
 template<class T>
 struct PyObjectPtr
 {
-	typedef util::SharedPtr<T, PyObjectStorage, PyObjectCounter> Type;
+	typedef PyPtr<T> Type; ///< Smart pointer to Python object
 };
 
 
 
-/** PyObjectPtr to a PyObject
+/** PyPtr to a PyObject
  *  @ingroup Python
  *
  *  Due to historical reasons, the names PyObjectPtr and TPyObjPtr are a bit
- *  confusing: TPyObjPtr is a PyObjectPtr for PyObject, while PyObjectPtr
- *  is the general one.
+ *  confusing: TPyObjPtr is a PyPtr for a PyObject, while PyObjectPtr
+ *  is the old templated "typedef" for PyPtr.
+ * 
+ *  @sa PyPtr
  */
-typedef PyObjectPtr<PyObject>::Type TPyObjPtr;
+typedef PyPtr<PyObject> TPyObjPtr;
 
 
 
@@ -230,17 +272,17 @@ typedef PyObjectPtr<PyObject>::Type TPyObjPtr;
 *   object for use in C++.  Reference counts are taken care of (it's icremented by one).
 */
 template<class T>
-lass::util::SharedPtr<T, PyObjectStorage, PyObjectCounter>
+PyPtr<T>
 fromNakedToSharedPtrCast(PyObject* object)
 {
 	EnsureThreadState ts;
 	Py_XINCREF(object);
-	return util::SharedPtr<T,PyObjectStorage,PyObjectCounter>(static_cast<T*>(object));
+	return PyPtr<T>(static_cast<T*>(object));
 }
 
 
 
-/** Get new reference from an l-value PyObjectPtr<T>::Type
+/** Get new reference from an l-value PyPtr<T>
  *
  *   Helper function casting an object used in C++ for use in Python.  The key operation
  *   done here is to take care of the reference counting. Failing to use this function may
@@ -252,7 +294,7 @@ fromNakedToSharedPtrCast(PyObject* object)
  */
 template<class T>
 PyObject*
-fromSharedPtrToNakedCast(const util::SharedPtr<T,PyObjectStorage,PyObjectCounter>& object)
+fromSharedPtrToNakedCast(const PyPtr<T>& object)
 {
 	EnsureThreadState ts;
 	PyObject* const obj = object.get();
@@ -262,10 +304,10 @@ fromSharedPtrToNakedCast(const util::SharedPtr<T,PyObjectStorage,PyObjectCounter
 
 
 
-/** Steal a reference from an r-value PyObjectPtr<T>::Type
+/** Steal a reference from an r-value PyPtr<T>
  * 
  *  Steal the reference from @a object and returns it as raw pointer. This can be used to convert
- *  a PyObjectPtr<T>::Type to a raw T* pointer without touching the reference count.
+ *  a PyPtr<T> to a raw T* pointer without touching the reference count.
  * 
  *  @return new reference to `T*` pointer in @a object
  *
@@ -275,7 +317,7 @@ fromSharedPtrToNakedCast(const util::SharedPtr<T,PyObjectStorage,PyObjectCounter
  */
 template<class T>
 PyObject*
-fromSharedPtrToNakedCast(util::SharedPtr<T,PyObjectStorage,PyObjectCounter>&& object)
+fromSharedPtrToNakedCast(PyPtr<T>&& object)
 {
 	PyObject* obj = object.storage();
 	object.storage() = nullptr; // reset without Py_XDECREF
@@ -284,7 +326,7 @@ fromSharedPtrToNakedCast(util::SharedPtr<T,PyObjectStorage,PyObjectCounter>&& ob
 
 
 
-/** static_cast for PyObjectPtr<T>::Type pointers
+/** static_cast for PyPtr<T> pointers
  *  @ingroup Python
  */  
 template <typename Out, typename In> inline
@@ -309,7 +351,7 @@ Out	staticPyCast(In&& in)
 
 
 
-/** dynamic_cast for PyObjectPtr<T>::Type pointers
+/** dynamic_cast for PyPtr<T> pointers
  *  @ingroup Python
  */  
 template <typename Out, typename In> inline
