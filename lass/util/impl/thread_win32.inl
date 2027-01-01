@@ -23,7 +23,7 @@
  *	The Original Developer is the Initial Developer.
  *	
  *	All portions of the code written by the Initial Developer are:
- *	Copyright (C) 2004-2026 the Initial Developer.
+ *	Copyright (C) 2004-2027 the Initial Developer.
  *	All Rights Reserved.
  *	
  *	Contributor(s):
@@ -142,7 +142,7 @@ public:
 			default:
 				LASS_THROW("impossible return value of WaitForSingleObject: " << ret);
 		}
-		++lockCount_;
+		lockCount_.fetch_add(1, std::memory_order_relaxed);
 	}
 	LockResult tryLock()
 	{
@@ -170,26 +170,26 @@ public:
 			default:
 				LASS_THROW("impossible return value of WaitForSingleObject: " << ret);
 		}
-		++lockCount_;
+		lockCount_.fetch_add(1, std::memory_order_relaxed);
 		return lockSuccess;
 	}
 	void unlock()
 	{
-		LASS_ASSERT(lockCount_ > 0);
-		if (lockCount_ == 0)
+		LASS_ASSERT(lockCount() > 0);
+		if (lockCount() == 0)
 		{
 			LASS_THROW("attempting to unlock an unlocked mutex");
 		}
-		--lockCount_;
+		lockCount_.fetch_sub(1, std::memory_order_relaxed);
 		LASS_ENFORCE_WINAPI(ReleaseMutex(mutex_));
 	}
 	unsigned lockCount() const 
 	{
-		return lockCount_;
+		return lockCount_.load(std::memory_order_relaxed);
 	}
 private:
 	HANDLE mutex_;
-	unsigned lockCount_;
+	std::atomic<unsigned> lockCount_;
 };
 
 

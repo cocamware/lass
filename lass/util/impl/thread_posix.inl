@@ -23,7 +23,7 @@
  *	The Original Developer is the Initial Developer.
  *	
  *	All portions of the code written by the Initial Developer are:
- *	Copyright (C) 2004-2026 the Initial Developer.
+ *	Copyright (C) 2004-2027 the Initial Developer.
  *	All Rights Reserved.
  *	
  *	Contributor(s):
@@ -199,14 +199,14 @@ public:
 	void lock()
 	{
 		LASS_ENFORCE_CLIB_RC(pthread_mutex_lock(&mutex_));
-		++lockCount_;
+		lockCount_.fetch_add(1, std::memory_order_relaxed);
 	}
 	LockResult tryLock()
 	{
 		const int ret = pthread_mutex_trylock(&mutex_);
 		if (ret == 0)
 		{
-			++lockCount_;
+			lockCount_.fetch_add(1, std::memory_order_relaxed);
 			return lockSuccess;
 		}
 		else if (ret == EBUSY)
@@ -218,21 +218,21 @@ public:
 	}
 	void unlock()
 	{
-		LASS_ASSERT(lockCount_ > 0);
-		if (lockCount_ == 0)
+		LASS_ASSERT(lockCount() > 0);
+		if (lockCount() == 0)
 		{
 			LASS_THROW("attempting to unlock an unlocked mutex");
 		}
-		--lockCount_;
+		lockCount_.fetch_sub(1, std::memory_order_relaxed);
 		LASS_ENFORCE_CLIB_RC(pthread_mutex_unlock(&mutex_));
 	}
 	unsigned lockCount() const 
 	{
-		return lockCount_;
+		return lockCount_.load(std::memory_order_relaxed);
 	}
 public:
 	pthread_mutex_t mutex_;
-	unsigned lockCount_;
+	std::atomic<unsigned> lockCount_;
 };
 
 /** @internal
