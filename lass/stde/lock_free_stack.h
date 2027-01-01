@@ -23,7 +23,7 @@
  *	The Original Developer is the Initial Developer.
  *	
  *	All portions of the code written by the Initial Developer are:
- *	Copyright (C) 2004-2026 the Initial Developer.
+ *	Copyright (C) 2004-2027 the Initial Developer.
  *	All Rights Reserved.
  *	
  *	Contributor(s):
@@ -57,7 +57,7 @@ template
 	typename T, 
 	typename FixedAllocator = util::AllocatorFixed<util::AllocatorMalloc>
 >
-class lock_free_stack: private util::AllocatorConcurrentFreeList<FixedAllocator>
+class lock_free_stack: private util::AllocatorThrow<util::AllocatorConcurrentFreeList<FixedAllocator>>
 {
 public:
 

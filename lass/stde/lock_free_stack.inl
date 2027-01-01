@@ -23,7 +23,7 @@
  *	The Original Developer is the Initial Developer.
  *	
  *	All portions of the code written by the Initial Developer are:
- *	Copyright (C) 2004-2026 the Initial Developer.
+ *	Copyright (C) 2004-2027 the Initial Developer.
  *	All Rights Reserved.
  *	
  *	Contributor(s):
@@ -49,7 +49,7 @@ namespace stde
 
 template <typename T, typename A>
 lock_free_stack<T, A>::lock_free_stack():
-	util::AllocatorConcurrentFreeList<A>(sizeof(node_t)),
+	util::AllocatorThrow<util::AllocatorConcurrentFreeList<A>>(sizeof(node_t)),
 	top_() 
 {
 	static_assert(std::atomic<pointer_t>::is_always_lock_free);
